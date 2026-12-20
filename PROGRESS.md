@@ -8,7 +8,7 @@
 ---
 
 ## ▶ In progress
-_Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) work end to end in mock mode. Next unblocked task: **#20** (do it before the first real message: a STOP must be recorded). With keys in place (👤 H1): (1) one live search, one live site check and one live site generation, (2) connect Supabase (DB logger for `ai_calls`, budget check, saving searches, replace `fileSiteStore`)._
+_Nothing in progress. Find → site → edits → messages → pipeline all work in mock mode. Everything next in Phases 0–3 waits on 👤 tasks, above all **H1 (API keys)**: (1) one live search, one live site check, one live site + messages, (2) connect Supabase (DB logger for `ai_calls`, budget check, saved searches, replace `fileSiteStore` and `doNotContactList`), (3) login. Unblocked meanwhile: the "check website" button for `needs_check` leads (#12), Lighthouse check (#17)._
 
 ---
 
@@ -49,7 +49,8 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 **Phase 3: outreach + CRM** (PRODUCT §5.6, §5.7)
 19. [x] `src/lib/outreach/`: first message, reminder, email subject, call script and reply answers per site (prompt `outreach` v1; rules checked in code); copy and Viber/WhatsApp/SMS/email buttons on `/sites`, locked until a human marks the site and messages as reviewed.
     - [ ] Still open: live messages (👤 H1), native review of `src/lib/outreach/strings.ts` (👤 H6), public preview domain (👤 H4).
-20. [ ] Pipeline: status per business, "sent" date and follow-up reminder, **do-not-contact list that `/find`, site creation and messages all respect** (place ID, phone, email), preview views. Can start on a file store like `fileSiteStore`; move to Supabase later.
+20. [x] `src/lib/pipeline/` + `/pipeline`: first message → reminder after 3 days → call → stop, outcome, notes, deal value, preview views, permanent do-not-contact list (respected by search, site creation, edits, messages, recording and the preview itself).
+    - [ ] Still open: move to Supabase (👤 H1); action errors such as a wrong amount are shown in English.
 
 **Phase 4+:** see PRODUCT §10 (roadmap).
 
@@ -133,10 +134,20 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 | 2026-12-20 | Messages say "the Google profile has no website link", not "you have no website"; an own site is never called outdated | It's all the listing proves | claude |
 | 2026-12-20 | `reviewedAt` on a stored site unlocks copy/open buttons; any edit, undo or rewrite clears it | PRODUCT §5.7: nothing is contacted without review | claude |
 | 2026-12-20 | Previews name the sender and the data source and offer removal | SALES.md §2 rule 3, GDPR transparency | claude |
+| 2026-12-20 | Do-not-contact has no remove function; checks throw if the list can't be read; every check reads the real and the demo file in any mode | An opt-out must never be lost because of a setting or a damaged file | claude |
+| 2026-12-20 | Contacts are recorded by the human; only the message whose turn it is can be opened; any outcome stops further contact | SALES.md §2: one reminder, one call, then stop | claude |
+| 2026-12-20 | Views store time + device type only; link-preview programs, the `?own` link and clicks inside the preview aren't counted | PRODUCT §5.6, GDPR | claude |
+| 2026-12-20 | Local data folder can be moved with `SPLETKO_DATA_DIR` (tests always do) | Tests and trial runs never touch real data | claude |
 
 ---
 
 ## 📓 Session log (newest first, keep the last 10)
+
+### 2026-12-20 · claude · Pipeline and do-not-contact (Next up #20)
+- Did: `src/lib/pipeline/`, `/pipeline` page, recording and opt-out on `/sites`, opt-outs skipped in `/find`, view counter in the preview route, `src/lib/data-dir.ts`.
+- Verified: `pnpm check` (169 tests) and `pnpm build` pass; record → view → save → block → preview returns 410 clicked through in a browser on a production build with throwaway data.
+- Not done: nothing live (no keys); opt-in browser tests not rerun (site templates unchanged).
+- Next tool should: ask for H1, or take the unblocked items under "In progress".
 
 <!-- Template, copy for each session:
 ### YYYY-MM-DD · <tool> · <one-line summary>
@@ -188,13 +199,3 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 - Did: `src/lib/prospect.ts` (normalized listing), `tests/golden/` (10 invented businesses, README, loader, 4 tests).
 - Verified: `pnpm check` passes (55 tests).
 - Next tool should: start #8.
-
-### 2026-11-26 · claude · i18n (Next up #6)
-- Did: `src/i18n/` (sl source, en, `getDictionary`, `fmt`, `intlLocale`), UI strings for finder, labels, channels, pipeline, countries. Layout `lang` and home page use it. `APP_LOCALE` in env. 3 new tests (key and placeholder parity).
-- Verified: `pnpm check` (51 tests) and `pnpm build` pass.
-- Next tool should: start #7.
-
-### 2026-11-26 · claude · Site content schema + trades (Next up #5)
-- Did: `src/lib/sitegen/schema.ts` (languages, AI copy schema, facts, legal, reviews, gallery, full site content), `src/lib/trades.ts` + 7 trade JSONs with sl/hr/en labels, keywords, Maps categories, services. 11 new tests (incl. Claude and Gemini schema conversion).
-- Verified: `pnpm check` passes (48 tests).
-- Next tool should: start #6.
