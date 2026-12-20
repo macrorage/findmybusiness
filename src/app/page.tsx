@@ -16,6 +16,9 @@ export default function Home() {
       <Link href="/sites" className="underline underline-offset-4">
         {t.nav.sites}
       </Link>
+      <Link href="/pipeline" className="underline underline-offset-4">
+        {t.nav.pipeline}
+      </Link>
       <p className="text-sm opacity-50">{t.app.phase}</p>
     </main>
   );

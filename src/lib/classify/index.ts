@@ -9,7 +9,7 @@ import type { CountryCode as PhoneCountry } from "libphonenumber-js";
 import type { Prospect } from "@/lib/prospect";
 import type { TradeConfig } from "@/lib/trades";
 
-export type PreLabel = "no_website" | "social_only" | "needs_check" | "chain" | "closed";
+export type PreLabel = "no_website" | "social_only" | "needs_check" | "chain" | "closed" | "do_not_contact";
 export type Channel = "viber" | "whatsapp" | "sms" | "email" | "call";
 export type PhoneType = "mobile" | "fixed_line" | "fixed_line_or_mobile" | "voip" | "other" | "unknown";
 
@@ -18,6 +18,7 @@ export type Reason =
   | { code: "social_only"; domain: string }
   | { code: "own_site"; domain: string }
   | { code: "invalid_website"; value: string }
+  | { code: "do_not_contact" }
   | { code: "permanently_closed" }
   | { code: "chain_review_count"; count: number }
   | { code: "chain_known_name"; name: string }

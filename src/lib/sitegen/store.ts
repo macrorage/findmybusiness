@@ -3,10 +3,13 @@
  * image per site in .data/sites/ (gitignored). Keep the SiteStore interface when moving to the DB.
  */
 import { randomBytes } from "node:crypto";
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { OnlineSchema, OutreachPartsSchema } from "@/lib/outreach";
+import { dataPath, isMissingFile as missing } from "@/lib/data-dir";
+import { PipelineSchema } from "@/lib/pipeline";
+import { DEVICES, type PreviewView } from "@/lib/pipeline/views";
 import { EditReportSchema } from "./edit";
 import { SiteContentSchema } from "./schema";
 
@@ -30,6 +33,7 @@ export const StoredSiteSchema = z.object({
   outreach: z.object({ parts: OutreachPartsSchema, promptVersion: z.string() }).optional(),
   /** A human read the site and the messages. Cleared by every change; nothing is contacted without it (PRODUCT §5.7). */
   reviewedAt: z.iso.datetime().optional(),
+  pipeline: PipelineSchema.default({ contacts: [] }),
 });
 export type StoredSite = z.infer<typeof StoredSiteSchema>;
 
@@ -39,7 +43,13 @@ export interface SiteStore {
   list(): Promise<StoredSite[]>;
   save(site: StoredSite, ogImage?: Buffer): Promise<void>;
   getOgImage(slug: string): Promise<Buffer | undefined>;
+  addView(slug: string, view: PreviewView): Promise<void>;
+  getViews(slug: string): Promise<PreviewView[]>;
 }
+
+const ViewSchema = z.object({ at: z.iso.datetime(), device: z.enum(DEVICES) });
+/** Enough to see interest; stops a runaway client from filling the disk. */
+const MAX_VIEWS = 1000;
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -60,11 +70,9 @@ export function isExpired(site: StoredSite, now = new Date()): boolean {
   return new Date(site.expiresAt) <= now;
 }
 
-const missing = (err: unknown) => (err as NodeJS.ErrnoException).code === "ENOENT";
-
-export function fileSiteStore(dir = join(/* turbopackIgnore: true */ process.cwd(), ".data", "sites")): SiteStore {
+export function fileSiteStore(dir = dataPath("sites")): SiteStore {
   // Every path goes through here: a slug from a URL must never leave the folder.
-  const path = (slug: string, ext: "json" | "png") => {
+  const path = (slug: string, ext: "json" | "png" | "views.jsonl") => {
     if (!SLUG.test(slug)) throw new Error("Invalid slug");
     return join(/* turbopackIgnore: true */ dir, `${slug}.${ext}`);
   };
@@ -107,6 +115,15 @@ export function fileSiteStore(dir = join(/* turbopackIgnore: true */ process.cwd
     },
     async getOgImage(slug) {
       return SLUG.test(slug) ? read(path(slug, "png")) : undefined;
+    },
+    // Own file, one line per view: a visitor must never overwrite what you're editing.
+    async addView(slug, view) {
+      if ((await store.getViews(slug)).length >= MAX_VIEWS) return;
+      await appendFile(path(slug, "views.jsonl"), `${JSON.stringify(ViewSchema.parse(view))}\n`);
+    },
+    async getViews(slug) {
+      const raw = await read(path(slug, "views.jsonl"));
+      return (raw?.toString("utf8") ?? "").split("\n").filter(Boolean).map((line) => ViewSchema.parse(JSON.parse(line)));
     },
   };
   return store;

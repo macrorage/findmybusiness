@@ -7,6 +7,7 @@ import { buildContext, classifyProspect, type Classification } from "@/lib/class
 import { assertUnauthenticatedAllowed } from "@/lib/access";
 import { getEnv } from "@/lib/env";
 import { getMapsSource, SUPPORTED_COUNTRIES, type CountryCode, type MapsQuery } from "@/lib/maps";
+import { doNotContactList, matchesEntry, type DoNotContactList } from "@/lib/pipeline/do-not-contact";
 import type { Prospect } from "@/lib/prospect";
 import { scoreLead, type LeadScore } from "@/lib/score";
 import { getTrade, listTrades } from "@/lib/trades";
@@ -24,7 +25,7 @@ export interface FinderResult {
   costUsdMicros: number;
   /** Leads, best first. */
   leads: Lead[];
-  /** Chains and closed businesses, with the reason they were skipped. */
+  /** Chains, closed businesses and opt-outs, with the reason they were skipped. */
   skipped: Lead[];
 }
 
@@ -40,11 +41,12 @@ export function parseFinderQuery(input: { trade?: string; city?: string; country
   return { trade, city, country };
 }
 
-
-export async function findProspects(query: MapsQuery): Promise<FinderResult> {
+export async function findProspects(query: MapsQuery, deps: { doNotContact?: DoNotContactList } = {}): Promise<FinderResult> {
   const mode = getEnv().AI_PROVIDER_MODE;
   if (mode === "live") assertUnauthenticatedAllowed("Live searches");
 
+  // Read the list before paying for a search: if it can't be read, stop here.
+  const optOuts = await (deps.doNotContact ?? doNotContactList()).entries();
   const source = getMapsSource();
   const trade = getTrade(query.trade);
   const estimatedCostUsdMicros = source.estimateCostUsdMicros(query);
@@ -52,7 +54,10 @@ export async function findProspects(query: MapsQuery): Promise<FinderResult> {
 
   const ctx = buildContext(result.prospects);
   const all: Lead[] = result.prospects.map((prospect) => {
-    const classification = classifyProspect(prospect, trade, ctx);
+    let classification = classifyProspect(prospect, trade, ctx);
+    if (matchesEntry(optOuts, { placeId: prospect.mapsPlaceId, phone: classification.phoneE164 })) {
+      classification = { ...classification, label: "do_not_contact", reasons: [{ code: "do_not_contact" }], channels: [], isLead: false };
+    }
     return { prospect, classification, score: scoreLead({ prospect, classification, trade }) };
   });
 

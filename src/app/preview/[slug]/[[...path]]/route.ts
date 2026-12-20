@@ -1,7 +1,9 @@
 /** Serves generated preview sites: /preview/<slug>, /preview/<slug>/zasebnost, /preview/<slug>/fonts/… */
 import { getEnv } from "@/lib/env";
 import { getSender } from "@/lib/outreach";
+import { viewDevice } from "@/lib/pipeline/views";
 import { renderSite } from "@/lib/sitegen";
+import { assertContactAllowed, DoNotContactError } from "@/lib/sitegen/create";
 import { fileSiteStore, isExpired } from "@/lib/sitegen/store";
 
 const HEADERS = {
@@ -20,6 +22,13 @@ export async function GET(request: Request, ctx: RouteContext<"/preview/[slug]/[
   const site = await store.get(slug);
   if (!site) return new Response("Not found", { status: 404, headers: HEADERS });
   if (isExpired(site)) return new Response("Gone", { status: 410, headers: HEADERS });
+  try {
+    await assertContactAllowed(site, {});
+  } catch (err) {
+    // They asked us to stop, so their preview goes offline too.
+    if (err instanceof DoNotContactError) return new Response("Gone", { status: 410, headers: HEADERS });
+    throw err;
+  }
 
   const key = path.join("/");
   if (key === "og.png") {
@@ -27,6 +36,11 @@ export async function GET(request: Request, ctx: RouteContext<"/preview/[slug]/[
     return image
       ? new Response(new Uint8Array(image), { headers: { ...HEADERS, "Content-Type": "image/png" } })
       : new Response("Not found", { status: 404, headers: HEADERS });
+  }
+
+  const device = key === "" ? viewDevice(request) : undefined;
+  if (device) {
+    await store.addView(slug, { at: new Date().toISOString(), device }).catch((err) => console.error("Counting a view failed:", err));
   }
 
   const basePath = `/preview/${slug}`;

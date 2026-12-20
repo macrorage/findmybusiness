@@ -16,10 +16,13 @@ import {
   outreachFacts,
   type OutreachIssue,
 } from "@/lib/outreach";
+import { isDue, nextStep } from "@/lib/pipeline";
+import { doNotContactList, matchesEntry, siteContactIds } from "@/lib/pipeline/do-not-contact";
 import { checkSite, goLiveChecklist, renderSite } from "@/lib/sitegen";
 import type { SiteLanguage } from "@/lib/sitegen/strings";
 import { fileSiteStore, isExpired, type StoredSite } from "@/lib/sitegen/store";
 
+import { BlockForm, ContactLog, nextStepText, RecordForm } from "../pipeline/contact-forms";
 import { editSiteAction, setReviewedAction, undoSiteAction, writeOutreachAction } from "./actions";
 import { MessageBox } from "./outreach-box";
 import { SubmitButton } from "./submit-button";
@@ -48,7 +51,7 @@ export default function SitesPage({ searchParams }: { searchParams: SearchParams
 async function SiteList({ searchParams, t }: { searchParams: SearchParams; t: Dictionary }) {
   await connection();
   const { error } = await searchParams;
-  const sites = await fileSiteStore().list();
+  const [sites, optOuts] = await Promise.all([fileSiteStore().list(), doNotContactList().entries()]);
   const head = await headers();
   const origin = getEnv().PREVIEW_BASE_URL ?? `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}`;
   return (
@@ -68,7 +71,13 @@ async function SiteList({ searchParams, t }: { searchParams: SearchParams; t: Di
       ) : (
         <ul className="mt-8 grid gap-8">
           {sites.map((site) => (
-            <SiteCard key={site.slug} site={site} origin={origin} t={t} />
+            <SiteCard
+              key={site.slug}
+              site={site}
+              origin={origin}
+              blocked={siteContactIds(site).some((ids) => matchesEntry(optOuts, ids))}
+              t={t}
+            />
           ))}
         </ul>
       )}
@@ -76,8 +85,16 @@ async function SiteList({ searchParams, t }: { searchParams: SearchParams; t: Di
   );
 }
 
-function SiteCard({ site, origin, t }: { site: StoredSite; origin: string; t: Dictionary }) {
+function SiteCard({ site, origin, blocked, t }: { site: StoredSite; origin: string; blocked: boolean; t: Dictionary }) {
   const { content } = site;
+  if (blocked) {
+    return (
+      <li id={site.slug} className="border-t pt-6">
+        <h2 className="text-xl font-semibold">{content.business.name}</h2>
+        <p className="mt-1 text-sm">{t.crm.blockedNote}</p>
+      </li>
+    );
+  }
   const href = `/preview/${site.slug}`;
   const issues = checkSite(content, renderSite(content, { mode: "preview", basePath: href }), href);
   const checklist = goLiveChecklist(content);
@@ -98,7 +115,7 @@ function SiteCard({ site, origin, t }: { site: StoredSite; origin: string; t: Di
           {fmt(t.sites.cost, { cost: formatUsdMicros(site.costUsdMicros, intlLocale()) })}
         </p>
         {!expired && (
-          <a href={href} target="_blank" className="mt-3 inline-block font-medium underline underline-offset-4">
+          <a href={`${href}?own`} target="_blank" className="mt-3 inline-block font-medium underline underline-offset-4">
             {t.sites.open}
           </a>
         )}
@@ -129,6 +146,9 @@ function SiteCard({ site, origin, t }: { site: StoredSite; origin: string; t: Di
         {!expired && (
           <Outreach site={site} previewUrl={`${origin}${href}`} siteHasErrors={issues.some((i) => i.severity === "error")} t={t} />
         )}
+        <div className="mt-6">
+          <BlockForm slug={site.slug} back="/sites" t={t} />
+        </div>
       </div>
     </li>
   );
@@ -219,7 +239,13 @@ function Outreach({
 
   const messages = composeMessages(outreach.parts, content.lang as SiteLanguage, sender, previewUrl);
   const options = contactOptions(content);
-  const box = { subject: messages.emailSubject, options, enabled, labels: o };
+  const step = nextStep(site.pipeline);
+  // Only the message whose turn it is can be copied, opened and recorded (docs/SALES.md §2).
+  const turn = (kind: "first" | "followup") => enabled && step?.kind === kind && isDue(step);
+  const box = { subject: messages.emailSubject, options, labels: o };
+  const channels = options.map((x) => x.channel).filter((c) => c !== "call");
+  const record = (kind: "first" | "followup") =>
+    turn(kind) && <RecordForm slug={site.slug} kind={kind} channels={channels} back="/sites" t={t} />;
   return (
     <section className="mt-8 max-w-2xl">
       <h3 className="text-lg font-semibold">{o.title}</h3>
@@ -253,10 +279,16 @@ function Outreach({
         )}
         {writeForm(o.rewrite, true)}
       </div>
+      <div className="mt-4 grid gap-2">
+        <p className="text-sm font-medium">{nextStepText(site.pipeline, t)}</p>
+        <ContactLog slug={site.slug} pipeline={site.pipeline} back="/sites" t={t} />
+      </div>
       {/* Keys reset the boxes when the messages are written again. */}
       <div className="mt-5 grid gap-6">
-        <MessageBox key={`first-${messages.first}`} title={o.first} text={messages.first} {...box} />
-        <MessageBox key={`follow-${messages.followUp}`} title={o.followUp} text={messages.followUp} {...box} />
+        <MessageBox key={`first-${messages.first}`} title={o.first} text={messages.first} enabled={turn("first")} {...box} />
+        {record("first")}
+        <MessageBox key={`follow-${messages.followUp}`} title={o.followUp} text={messages.followUp} enabled={turn("followup")} {...box} />
+        {record("followup")}
       </div>
       {options.some((x) => x.channel === "email") && (
         <p className="mt-3 text-sm">{fmt(o.emailSubject, { subject: messages.emailSubject })}</p>
