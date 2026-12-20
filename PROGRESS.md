@@ -8,7 +8,7 @@
 ---
 
 ## ▶ In progress
-_**Live test.** Search, site and messages all work with real data (mode `live`, local `.env`). One real lead's site is in `.data/` waiting for the owner's opinion; **nothing is sent**. Next: (1) owner's opinion on the second version (reviews first, booking example, photo upload), (2) public preview address (👤 H4: domain + Cloudflare), without it live messages stay blocked, (3) first live website check with Gemini on a `needs_check` lead + the "check website" button (#12), (4) Supabase, login, budget cap._
+_**Live test.** Search, site and messages all work with real data (mode `live`, local `.env`). One real lead's site is in `.data/` waiting for the owner's opinion; **nothing is sent**. **The owner doesn't like the website designs**; they come right after the system works (`docs/WEBSITES.md`), so don't polish the current layouts. Next: (1) public preview address (👤 H4: domain + Cloudflare), without it live messages stay blocked, (2) first live website check with Gemini on a `needs_check` lead + the "check website" button (#12), (3) Supabase, login, budget cap, (4) website designs (#21)._
 
 ---
 
@@ -51,6 +51,9 @@ _**Live test.** Search, site and messages all work with real data (mode `live`, 
     - [ ] Still open: live messages (👤 H1), native review of `src/lib/outreach/strings.ts` (👤 H6), public preview domain (👤 H4).
 20. [x] `src/lib/pipeline/` + `/pipeline`: first message → reminder after 3 days → call → stop, outcome, notes, deal value, preview views, permanent do-not-contact list (respected by search, site creation, edits, messages, recording and the preview itself).
     - [ ] Still open: move to Supabase (👤 H1); action errors such as a wrong amount are shown in English.
+
+**After the system works: websites** (`docs/WEBSITES.md`)
+21. [ ] Design one website the owner likes → turn it into a template → build the automation around it. One template per trade.
 
 **Phase 4+:** see PRODUCT §10 (roadmap).
 
@@ -143,10 +146,15 @@ _**Live test.** Search, site and messages all work with real data (mode `live`, 
 | 2026-12-20 | Google reviews come right after the hero: 4–5 stars, quoted whole in the original language, author as "Ana T."; local language first; `src/lib/reviews/` (30 reviews, 16 s, $0.0045) | Strongest argument for a local service; GDPR minimisation | claude |
 | 2026-12-20 | Booking is a labelled, CSS-only example in previews; `renderSite` never outputs it in production mode | Shows the upsell without misleading real customers | claude |
 | 2026-12-20 | Photos and logo are uploaded by the human with a permission tick; never taken from Google. Re-encoded with sharp; stock photos get a note on the page | PRODUCT §5.5, copyright | claude |
+| 2026-12-20 | Website first, system second: an approved design per trade becomes the template; current layouts are placeholders | Owner: the sites look manufactured and like an afterthought | human |
 
 ---
 
 ## 📓 Session log (newest first, keep the last 10)
+
+### 2026-12-20 · claude · Owner's feedback on the websites
+- Did: wrote `docs/WEBSITES.md` (design first, one template per trade) and added it as #21. No code changed.
+- Next tool should: see "In progress".
 
 ### 2026-12-20 · claude · Reviews, booking example, photos and logo
 - Did: `src/lib/reviews/`, reviews-first layout, booking example (`bookingDemo`), `src/lib/sitegen/media.ts`, controls on `/sites` (reviews, booking, upload), photo hero and gallery in all 4 layouts.
@@ -207,8 +215,3 @@ _**Live test.** Search, site and messages all work with real data (mode `live`, 
 - Did: `src/lib/finder/` (query validation, pipeline, live-mode guard), `src/app/find/page.tsx` + `format.ts`, home page link, reason/signal/finder strings (sl + en), `formatUsdMicros`, `formatPhone`, `.claude/launch.json` (dev server on port 3123). 3 new tests.
 - Verified: `pnpm check` passes (95 tests); page checked in the browser pane (desktop and 375 px, HR and SI queries, no console errors, no page-level horizontal scroll).
 - Next tool should: start #13 (research only).
-
-### 2026-11-26 · claude · Website checker (Next up #11)
-- Did: `src/lib/checker/` (html.ts checks + rule score, url-guard.ts, index.ts checkWebsite + takeScreenshot), first prompt file `src/prompts/outdated_vision.md`, Playwright + Chromium installed. 11 new tests + 1 opt-in browser test.
-- Verified: `pnpm check` passes (92 tests); browser smoke test passed (real screenshot of example.com).
-- Next tool should: start #12.

@@ -32,6 +32,7 @@ Full spec: `docs/PRODUCT.md`. Live state and next tasks: `PROGRESS.md`.
 | `CLAUDE.md` / `GEMINI.md` | One-line pointers so each tool auto-loads this file | Never |
 | `PROGRESS.md` | **Live state**: current task, next tasks, blockers, decisions, session log | **Every session** |
 | `docs/PRODUCT.md` | Product spec: features, data, legal, roadmap, QA, risks | When scope changes |
+| `docs/WEBSITES.md` | Direction for the websites themselves: design first, one template per trade | When the owner gives design feedback |
 | `docs/SALES.md` | Offer, prices, message rules, objections (also input for outreach prompts) | When sales learnings change |
 | `docs/decisions/` | Optional longer write-ups for big decisions (`NNNN-title.md`) | Occasionally |
 | `src/prompts/` | AI prompts, one file per task, with a `version:` line | When prompts are tuned |

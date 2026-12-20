@@ -174,7 +174,7 @@ For the redesign pitch, produce a **before/after image** (old site screenshot ne
 Generation:
 - Input: the business record (Maps + registry + reviews) + the trade config + the language.
 - **Claude** fills the content schema (JSON output, validated). Templates render it. Don't generate free-form HTML each time: templates keep quality consistent and cost low.
-- Templates: 1 per template group to start (trades, beauty, food, health, holiday rental), each with 2–3 palette/font variants.
+- Templates: 1 per template group to start (trades, beauty, food, health, holiday rental), each with 2–3 palette/font variants. **These are placeholders:** the goal is one owner-approved design per trade, see `docs/WEBSITES.md`.
 - Sections: hero with a call/Viber CTA, services, reviews (only real Maps reviews, quoted with attribution), hours, map, contact, legal pages (§9).
 - Images: licensed stock (Unsplash/Pexels) or AI-generated, with the source stored per image. **Don't reuse the prospect's photos or logo without permission** until they buy.
 - Plain-language edits: "make it blue", "add a price list" → Claude edits the content JSON, not raw HTML.
