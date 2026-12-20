@@ -12,6 +12,9 @@ build/
 *.tsbuildinfo
 next-env.d.ts
 
+# generated preview sites (real business data in live mode: never commit)
+.data/
+
 # env and secrets
 .env
 .env.*

@@ -15,6 +15,7 @@ export type Language = z.infer<typeof LanguageSchema>;
 
 export const CTA_KINDS = ["call", "viber", "whatsapp", "email", "form"] as const;
 export const CtaKindSchema = z.enum(CTA_KINDS);
+export type CtaKind = z.infer<typeof CtaKindSchema>;
 
 export const CURRENCY_CODES = ["EUR", "RSD", "BAM", "MKD"] as const;
 
@@ -72,9 +73,12 @@ export const BusinessFactsSchema = z.object({
   name: z.string().min(1).max(120),
   phone: PhoneSchema.optional(),
   email: z.email().optional(),
+  /** Public Google Maps listing ID, used for the directions link. */
+  mapsPlaceId: z.string().min(1).optional(),
   address: z.object({
-    street: z.string().min(1),
-    postalCode: z.string().min(1),
+    /** Optional: Maps listings don't always have them, and we never fill gaps with guesses. */
+    street: z.string().min(1).optional(),
+    postalCode: z.string().min(1).optional(),
     city: z.string().min(1),
     country: z.string().regex(/^[A-Z]{2}$/),
   }),
@@ -94,6 +98,8 @@ export const LegalSchema = z.object({
   email: z.email().optional(),
   phone: PhoneSchema.optional(),
 });
+
+export type Legal = z.infer<typeof LegalSchema>;
 
 export const ReviewSchema = z.object({
   author: z.string().min(1).max(60),

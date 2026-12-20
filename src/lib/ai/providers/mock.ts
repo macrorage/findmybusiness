@@ -9,6 +9,10 @@ export function setMockResponder(task: AiTask, responder: MockResponder): void {
   responders.set(task, responder);
 }
 
+export function hasMockResponder(task: AiTask): boolean {
+  return responders.has(task);
+}
+
 export function resetMockResponders(): void {
   responders.clear();
 }

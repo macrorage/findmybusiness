@@ -20,7 +20,7 @@ import type { AiCallLog, AiProvider, AiRequest, AiResult, ProviderName } from ".
 export * from "./types";
 export { AiFailedError, AiRefusalError, AiValidationError } from "./errors";
 export { loadPrompt } from "./prompts";
-export { setMockResponder, resetMockResponders } from "./providers/mock";
+export { hasMockResponder, setMockResponder, resetMockResponders } from "./providers/mock";
 
 const PROVIDERS: Record<ProviderName, AiProvider> = {
   anthropic: anthropicProvider,
