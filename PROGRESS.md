@@ -8,7 +8,7 @@
 ---
 
 ## ▶ In progress
-_Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) work end to end in mock mode. Next unblocked task: **#18**. With keys in place (👤 H1): (1) one live search, one live site check and one live site generation, (2) connect Supabase (DB logger for `ai_calls`, budget check, saving searches, replace `fileSiteStore`)._
+_Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) work end to end in mock mode. Next unblocked task: **#19**. With keys in place (👤 H1): (1) one live search, one live site check and one live site generation, (2) connect Supabase (DB logger for `ai_calls`, budget check, saving searches, replace `fileSiteStore`)._
 
 ---
 
@@ -43,7 +43,8 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 16. [x] Checks (`quality.ts`), go-live checklist, axe + overflow tests in a real browser.
 17. [x] "Make site" button on `/find` → `/sites` list → `/preview/<slug>` (noindex, demo note, 30-day expiry) + OG image.
     - [ ] Still open: first live generation to judge the real copy (👤 H1, H6); Lighthouse ≥ 90 check; stock photos (needs an Unsplash/Pexels key); separate preview domain (👤 H4).
-18. [ ] Plain-language edits ("make it blue", "add a price list"): `site_edit` task edits the content JSON; edit box on `/sites`. Mock responder first.
+18. [x] Plain-language edits with undo: `src/lib/sitegen/edit.ts` (prompt `site_edit` v1), edit box on `/sites`, price list section, 10 palettes usable in every layout.
+    - [ ] Still open: try real instructions live (👤 H1). Mock mode only understands a colour, a headline and a price list.
 
 **Phase 3: outreach + CRM** (PRODUCT §5.6, §5.7)
 19. [ ] `src/lib/outreach/`: message per lead and channel (rules in `docs/SALES.md`), copy button and Viber/WhatsApp deep links. The human sends.
@@ -124,6 +125,8 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 | 2026-12-20 | Sites stored in `.data/sites/` (gitignored) behind the `SiteStore` interface until Supabase | Works without keys; one place to swap | claude |
 | 2026-12-20 | Site languages for now: sl, hr, en. Leads in other countries show "not supported" | Fixed legal texts need a reviewed translation per language | claude |
 | 2026-12-20 | `src/lib/access.ts` blocks live searches and new sites in production builds until login exists | Same rule for everything that costs money or stores data | claude |
+| 2026-12-20 | Site edits: the AI returns a patch; `applyEdit` rejects any price, phone, email, hours or company detail not written in the instruction | The AI can't invent facts; the report is computed by comparing versions, not taken from the AI | claude |
+| 2026-12-20 | Server actions call `revalidatePath` before `redirect` to the same page | Without it the browser shows a cached page after the action | claude |
 
 ---
 
@@ -136,6 +139,12 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 - Left unfinished: ...
 - Next tool should: ...
 -->
+
+### 2026-12-20 · claude · Plain-language site edits (Next up #18)
+- Did: `edit.ts`, `mock-edit.ts`, prompt `site_edit` v1, price list in schema and templates, palettes shared by all layouts (+ grafit, opeka), version history (20) with undo, edit box on `/sites`. Making a site again keeps the edited version in history.
+- Verified: `pnpm check` (137 tests) and `pnpm build` pass; browser tests pass with a price list on all golden sites; edit, undo and an unsupported request tried in the app.
+- Not done: no live AI call (no keys).
+- Next tool should: start #19 (outreach messages, read `docs/SALES.md` first).
 
 ### 2026-12-20 · claude · Site generator (Next up #14–#17)
 - Did: the whole `src/lib/sitegen/` pipeline, prompt `site_content` v1, `/sites` page, `/preview/[slug]` route, "Make site" button on `/find`, `src/lib/access.ts`. New env use: `PREVIEW_BASE_URL`.
@@ -182,9 +191,3 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 - Did: `src/lib/ai/` (types, models + prices, routing, errors, prompt loader, providers: anthropic / google / mock, `generateText` / `generateObject` with retry-once-on-invalid-JSON and fallback route). `src/lib/env.ts` (Zod-validated env). 21 new tests (mocked SDKs check the exact request shape). PRODUCT §6 table updated.
 - Verified: `pnpm check` passes (37 tests). No live API call was made (no keys yet: H1).
 - Next tool should: start #5.
-
-### 2026-11-26 · claude · DB schema (Next up #3)
-- Did: `supabase init` (config in `supabase/config.jsonc`, Postgres 17), migration `20261126120000_initial_schema.sql` with 12 tables, dedupe keys, CHECK constraints, `updated_at` triggers, `is_do_not_contact()`, RLS on all tables. `tests/db/schema.test.ts` (13 tests on PGlite). Scripts `db:start` / `db:stop` / `db:reset` / `db:new`. PRODUCT §7 now points to the migrations.
-- Verified: `pnpm check` passes (16 tests).
-- Not done: `supabase start` was not run, because Docker isn't running on this machine. The hosted project waits on H1.
-- Next tool should: start #4 (AI wrapper, mock provider first).
