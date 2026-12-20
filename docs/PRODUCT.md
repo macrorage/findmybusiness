@@ -299,7 +299,7 @@ Must have:
 - **Privacy policy** (GDPR). **No third-party trackers by default**: use cookie-free analytics, so no cookie banner is needed. If a client wants non-essential cookies, add a banner with real reject/accept.
 - **Accessibility:** WCAG 2.1 AA target (§8): contrast, alt text, keyboard navigation, semantic HTML, a correct `lang` attribute.
 - Mobile-first, Lighthouse ≥ 90 on performance, accessibility and SEO.
-- Local SEO: `LocalBusiness` (or the trade's `schemaOrgType`) JSON-LD, title/meta in the local language, an embedded map, hours.
+- Local SEO: `LocalBusiness` (or the trade's `schemaOrgType`) JSON-LD, title/meta in the local language, a directions link to Google Maps (not an embed: that would send visitor IPs to Google without consent), hours.
 - Open Graph image and favicon (§5.5).
 - Contact form with spam protection and consent text, if enabled (§5.5).
 - Correct diacritics (č ć š ž đ) and Cyrillic support (`sr-Cyrl`, `mk`).

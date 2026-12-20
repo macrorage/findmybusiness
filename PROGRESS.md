@@ -3,19 +3,12 @@
 > Read `AGENTS.md` first. Update this file at milestones and **always before you stop** (AGENTS.md §3.4).
 > If this file and `git log` disagree, git wins: fix this file first.
 
-**Last updated:** 2026-11-26 by claude · **Phase:** 0 (setup) · **Build status:** ✅ `pnpm check` and `pnpm build` pass
+**Last updated:** 2026-12-20 by claude · **Phase:** 2 (site generator, mock mode) · **Build status:** ✅ `pnpm check` and `pnpm build` pass
 
 ---
 
 ## ▶ In progress
-_Nothing in progress. Phase 0 and Phase 1 code is done in mock mode. **Everything left is waiting on a human task** (keys, Docker, legal, decisions): see 👤 below. With keys in place, the next tool should: (1) run one live search and one live site check, (2) connect Supabase (DB logger for `ai_calls`, budget check, saving searches), (3) start Phase 2 (site generator, PRODUCT §5.5)._
-
-<!-- Format when filled:
-**Task:** <name>  · **Owner:** <tool>  · **Started:** <date>
-- Done so far: ...
-- Exact next step: <file> → <function/section> → <what is left>
-- Gotchas: ...
--->
+_Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) work end to end in mock mode. Next unblocked task: **#18**. With keys in place (👤 H1): (1) one live search, one live site check and one live site generation, (2) connect Supabase (DB logger for `ai_calls`, budget check, saving searches, replace `fileSiteStore`)._
 
 ---
 
@@ -44,7 +37,19 @@ _Nothing in progress. Phase 0 and Phase 1 code is done in mock mode. **Everythin
 13. [x] Registry research → `docs/decisions/0001-registry-access.md`: SI PRS open data (CC BY 4.0, CSV/XML, twice monthly) = use; bizi.si terms forbid bulk export = don't use; HR Sudski registar to verify manually; obrt not covered.
    - [ ] Next: list the PRS CSV columns (needs 👤 OK to download the 122.5 MB file with sole-trader data), then a `registry_entries` migration + import + matching (Phase 5).
 
-**Phase 2+:** see PRODUCT §10 (roadmap).
+**Phase 2: sites** (PRODUCT §5.5)
+14. [x] `src/lib/sitegen/generate.ts`: listing → `SiteContent` (AI copy via `src/prompts/site_content.md`, facts only from data, mock copy in SL/HR/EN).
+15. [x] `src/lib/sitegen/render.ts` + `themes.ts` + `styles.ts` + `strings.ts`: static site (home, company details, privacy) in 4 layouts (beauty, trades, food, lodging) × 2 palettes.
+16. [x] Checks (`quality.ts`), go-live checklist, axe + overflow tests in a real browser.
+17. [x] "Make site" button on `/find` → `/sites` list → `/preview/<slug>` (noindex, demo note, 30-day expiry) + OG image.
+    - [ ] Still open: first live generation to judge the real copy (👤 H1, H6); Lighthouse ≥ 90 check; stock photos (needs an Unsplash/Pexels key); separate preview domain (👤 H4).
+18. [ ] Plain-language edits ("make it blue", "add a price list"): `site_edit` task edits the content JSON; edit box on `/sites`. Mock responder first.
+
+**Phase 3: outreach + CRM** (PRODUCT §5.6, §5.7)
+19. [ ] `src/lib/outreach/`: message per lead and channel (rules in `docs/SALES.md`), copy button and Viber/WhatsApp deep links. The human sends.
+20. [ ] Pipeline board, preview views, do-not-contact (needs Supabase).
+
+**Phase 4+:** see PRODUCT §10 (roadmap).
 
 ---
 
@@ -54,10 +59,10 @@ _Nothing in progress. Phase 0 and Phase 1 code is done in mock mode. **Everythin
   - Gemini API key at Google AI Studio.
   - Supabase project, DataForSEO account, Cloudflare account.
 - [ ] **H2 Validation sprint** (PRODUCT §10, Phase 0.5): 2 trades × 2 cities, 25 leads by hand, 5 sites with Claude chat, 25 personal messages, follow-up calls. Write the results here.
-- [ ] **H3 Legal and admin:** a lawyer or accountant checks outreach rules (SI/HR), a client contract + DPA template, invoicing setup (`s.p.` or `d.o.o.`). PRODUCT §8.
+- [ ] **H3 Legal and admin:** a lawyer or accountant checks outreach rules (SI/HR), the privacy and company-details texts of generated sites (`src/lib/sitegen/strings.ts`), a client contract + DPA template, invoicing setup (`s.p.` or `d.o.o.`). PRODUCT §8.
 - [ ] **H4 Domains:** a product domain + a **separate** preview domain.
 - [ ] **H5 Repo visibility:** the GitHub repo is **public**. Decide whether to make it private.
-- [ ] **H6 Native-speaker reviewer** for Slovenian (and later Croatian) sites and messages.
+- [ ] **H6 Native-speaker reviewer** for Slovenian and Croatian sites and messages. Start with the fixed texts in `src/lib/sitegen/strings.ts` and `mock-copy.ts`.
 - [ ] **H7 Docker Desktop:** start it so `pnpm db:start` can run the local Supabase stack (the schema is only tested on PGlite so far).
 - [ ] **H8 OK to download** the PRS open-data CSV (122.5 MB, CC BY 4.0, includes sole traders) to inspect its columns. Not committed to git.
 
@@ -112,6 +117,13 @@ _Nothing in progress. Phase 0 and Phase 1 code is done in mock mode. **Everythin
 | 2026-11-26 | Production builds refuse live searches until login exists (override: `SPLETKO_ALLOW_UNAUTHENTICATED_LIVE=1`) | A deployed page must not be able to run up API costs | claude |
 | 2026-11-26 | Registries: SI PRS open data yes; bizi.si no (terms); no scraping anywhere | See docs/decisions/0001-registry-access.md | claude |
 | 2026-11-26 | No dentist/health trade yet | Healthcare advertising has extra rules; add after the legal check (H3) | claude |
+| 2026-12-20 | Generated sites use hand-written CSS inlined per page, not Tailwind; no JavaScript | No build step per site, tiny pages, strict CSP. Replaces the provisional "static HTML + Tailwind" | claude |
+| 2026-12-20 | Fonts self-hosted (Fontsource, OFL); directions link instead of a map embed | No third-party requests, so no cookie/consent banner | claude |
+| 2026-12-20 | Missing facts are left out (street, postal code, hours, registration number) and listed in the go-live checklist | Never guess facts about a real business | claude |
+| 2026-12-20 | Only reviews rated 4–5 are shown, word for word, with a note saying it's a selection; no `aggregateRating` in JSON-LD | Consumer rules on reviews; Google bans self-serving rating markup | claude |
+| 2026-12-20 | Sites stored in `.data/sites/` (gitignored) behind the `SiteStore` interface until Supabase | Works without keys; one place to swap | claude |
+| 2026-12-20 | Site languages for now: sl, hr, en. Leads in other countries show "not supported" | Fixed legal texts need a reviewed translation per language | claude |
+| 2026-12-20 | `src/lib/access.ts` blocks live searches and new sites in production builds until login exists | Same rule for everything that costs money or stores data | claude |
 
 ---
 
@@ -124,6 +136,12 @@ _Nothing in progress. Phase 0 and Phase 1 code is done in mock mode. **Everythin
 - Left unfinished: ...
 - Next tool should: ...
 -->
+
+### 2026-12-20 · claude · Site generator (Next up #14–#17)
+- Did: the whole `src/lib/sitegen/` pipeline, prompt `site_content` v1, `/sites` page, `/preview/[slug]` route, "Make site" button on `/find`, `src/lib/access.ts`. New env use: `PREVIEW_BASE_URL`.
+- Verified: `pnpm check` (126 tests) and `pnpm build` pass; browser tests (`RUN_BROWSER_TESTS=1 pnpm test`, `SCREENSHOT_DIR=…` saves screenshots) pass on all 10 golden sites at 360 and 1280 px: no serious axe issues, no sideways scroll, no outside requests. Clicked through find → make site → preview.
+- Not done: no live AI call (no keys), no Lighthouse run, no photos, no native-speaker or legal review.
+- Next tool should: start #18.
 
 ### 2026-11-26 · claude · Registry research (Next up #13)
 - Did: researched OPSI/AJPES PRS (dataset page + field catalogue), bizi.si terms, data.gov.hr. Wrote `docs/decisions/0001-registry-access.md`.
@@ -170,9 +188,3 @@ _Nothing in progress. Phase 0 and Phase 1 code is done in mock mode. **Everythin
 - Verified: `pnpm check` passes (16 tests).
 - Not done: `supabase start` was not run, because Docker isn't running on this machine. The hosted project waits on H1.
 - Next tool should: start #4 (AI wrapper, mock provider first).
-
-### 2026-11-26 · claude · App scaffold (Next up #2)
-- Did: Next.js 16.4 app (TS strict, Tailwind 4, App Router, `src/`), Vitest 5 + `tests/money.test.ts`, scripts `lint` / `typecheck` / `test` / `check`, `.env.example`, README, folder layout with `.gitkeep`s, `src/lib/money.ts` (integer cents + currency), Slovenian placeholder home page.
-- Verified: `pnpm check` passes (3 tests), `pnpm build` passes, `pnpm dev` serves `/` with HTTP 200 and `lang="sl"`.
-- Left unfinished: nothing in #2.
-- Next tool should: start #3 (DB schema migration). Install the Supabase CLI locally (`supabase init` / `supabase start` needs Docker; if Docker is missing, write the migration SQL anyway and note it here).
