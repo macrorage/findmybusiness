@@ -54,6 +54,8 @@ const DAY_SHORT = { monday: "mon", tuesday: "tue", wednesday: "wed", thursday: "
 const MapsItem = z.object({
   type: z.string(),
   title: z.string().nullish(),
+  /** The owner's own wording, present when Google shows a different (often translated) title. */
+  original_title: z.string().nullish(),
   url: z.string().nullish(),
   phone: z.string().nullish(),
   address: z.string().nullish(),
@@ -98,6 +100,15 @@ const Response = z.object({
     .nullish(),
 });
 
+/**
+ * We ask for English results (for the categories), so Google translates some names: "Primer Hairdressing"
+ * is really "Frizerstvo Primer". Prefer the owner's name, unless it's only a piece of the title ("Salon").
+ */
+export function businessName(title: string, original?: string | null): string {
+  const own = original?.trim();
+  return own && !title.toLowerCase().includes(own.toLowerCase()) ? own : title;
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function parseDataForSeoResponse(json: unknown, fallbackCountry: CountryCode): {
@@ -130,10 +141,10 @@ export function parseDataForSeoResponse(json: unknown, fallbackCountry: CountryC
     );
     const rating = item.rating?.rating_type === "Max5" ? item.rating : undefined;
 
-    const candidate = ProspectSchema.safeParse({
+    const candidate = {
       source: "dataforseo",
       mapsPlaceId: item.place_id,
-      name: item.title,
+      name: businessName(item.title, item.original_title),
       category: item.category ?? undefined,
       country: (item.address_info?.country_code ?? fallbackCountry).toUpperCase(),
       city: item.address_info?.city ?? undefined,
@@ -149,8 +160,11 @@ export function parseDataForSeoResponse(json: unknown, fallbackCountry: CountryC
       hours: hours.length ? hours : undefined,
       // DataForSEO has no "permanently closed" field; Maps usually hides those listings anyway.
       isPermanentlyClosed: false,
-    });
-    if (candidate.success) prospects.push(candidate.data);
+    };
+    // Hours we can't represent (e.g. until 24:00) must not cost us the business: leave them out.
+    const full = ProspectSchema.safeParse(candidate);
+    const usable = full.success ? full : ProspectSchema.safeParse({ ...candidate, hours: undefined });
+    if (usable.success) prospects.push(usable.data);
   }
 
   return { prospects, costUsd: task.cost ?? res.cost ?? 0 };

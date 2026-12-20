@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildKeyword, demoProspects, parseDataForSeoResponse } from "@/lib/maps";
-import { dataForSeoSource } from "@/lib/maps/dataforseo";
+import { businessName, dataForSeoSource } from "@/lib/maps/dataforseo";
 import { classifyProspect } from "@/lib/classify";
 
 // Invented response in DataForSEO's documented shape (no real businesses).
@@ -69,6 +69,26 @@ describe("DataForSEO parsing", () => {
     });
     expect(prospects[0]!.website).toBeUndefined();
     expect(prospects[1]!.rating).toBeUndefined(); // only Max5 ratings are used
+  });
+
+  it("prefers the owner's name over Google's translation, but not a fragment of it", () => {
+    expect(businessName("Primer Hairdressing", "Frizerstvo Primer")).toBe("Frizerstvo Primer");
+    expect(businessName("Frizerski salon Primer", "Salon")).toBe("Frizerski salon Primer");
+    expect(businessName("Salon Primer s.p.", "Salon Primer S.P.")).toBe("Salon Primer s.p.");
+    expect(businessName("Salon Primer", null)).toBe("Salon Primer");
+  });
+
+  it("keeps a business whose hours it can't represent, without the hours", () => {
+    const item = {
+      type: "maps_search",
+      title: "Salon Primer",
+      place_id: "ChIJfake3",
+      work_hours: { timetable: { monday: [{ open: { hour: 0, minute: 0 }, close: { hour: 24, minute: 0 } }] } },
+    };
+    const response = { ...sample, tasks: [{ ...sample.tasks[0]!, result: [{ items: [item] }] }] };
+    const { prospects } = parseDataForSeoResponse(response, "SI");
+    expect(prospects).toHaveLength(1);
+    expect(prospects[0]!.hours).toBeUndefined();
   });
 
   it("throws on API and task errors", () => {

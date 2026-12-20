@@ -8,7 +8,7 @@
 ---
 
 ## ▶ In progress
-_**Live test.** Keys are in the local `.env` (mode `live`). Claude works: sites and messages judged on 3 invented businesses, prompts tuned. **Blocked on 👤 H1: DataForSEO answers 40104 until the owner verifies the account** at app.dataforseo.com (login works, $1 credit). Next: one live search (`frizer`, Maribor), check categories/cities/phones/parsing, then one real lead → site → messages, shown to the owner; **nothing is sent**. After that: one live website check (Gemini), Supabase, login._
+_**Live test.** Search, site and messages all work with real data (mode `live`, local `.env`). One real lead's site is in `.data/` waiting for the owner's opinion; **nothing is sent**. Next: (1) owner's feedback on that site, (2) public preview address (👤 H4: domain + Cloudflare), without it live messages stay blocked, (3) first live website check with Gemini on a `needs_check` lead + the "check website" button (#12), (4) Supabase, login, budget cap._
 
 ---
 
@@ -57,7 +57,7 @@ _**Live test.** Keys are in the local `.env` (mode `live`). Claude works: sites 
 ---
 
 ## 👤 Human tasks (only the human can do these; can run in parallel with coding)
-- [ ] **H1 Accounts and API keys.** (2026-12-20: Anthropic, Gemini, DataForSEO and sender details are in `.env`; still open: **verify the DataForSEO account**, Supabase, Cloudflare.) Put them in a local `.env`, never in git.
+- [ ] **H1 Accounts and API keys.** (2026-12-20: Anthropic, Gemini, DataForSEO and sender details are in `.env`; DataForSEO verified; still open: Supabase, Cloudflare.) Put them in a local `.env`, never in git.
   - Anthropic API key at console.anthropic.com (pay per use; **separate from the Claude subscription**).
   - Gemini API key at Google AI Studio.
   - Supabase project, DataForSEO account, Cloudflare account.
@@ -139,10 +139,16 @@ _**Live test.** Keys are in the local `.env` (mode `live`). Claude works: sites 
 | 2026-12-20 | Views store time + device type only; link-preview programs, the `?own` link and clicks inside the preview aren't counted | PRODUCT §5.6, GDPR | claude |
 | 2026-12-20 | Local data folder can be moved with `SPLETKO_DATA_DIR` (tests always do) | Tests and trial runs never touch real data | claude |
 | 2026-12-20 | Messages: first person, present tense, no gendered past forms (`gendered` warning in `checkOutreach`); greetings end with "!" | First live output was impersonal, and "sam vidio" guesses the sender's gender | claude |
-
+| 2026-12-20 | DataForSEO strategy confirmed live (trade word + city, country, English): 100 results, $0.002, right city and categories. Names come from `original_title` when Google translated them | Keeps categories matchable and the owner's real business name | claude |
 ---
 
 ## 📓 Session log (newest first, keep the last 10)
+
+### 2026-12-20 · claude · First live search and real lead
+- Did: live search (frizer, Maribor): 98 leads, 53 without a website. Fixed translated names and listings dropped because of 24:00 hours. One real site + messages ($0.06), kept local.
+- Verified: `pnpm check` passes (171 tests); all 100 results parse; preview and `/sites` checked in a browser, send buttons locked.
+- Not done: live website check, live edit.
+- Next tool should: see "In progress".
 
 ### 2026-12-20 · claude · First live AI test
 - Did: live sites and messages for invented businesses (Opus 5.5: site about 13 s, site + messages $0.04–0.06, about $0.40 spent in total); prompts `site_content` v2 and `outreach` v2; DataForSEO errors now show the reason.
