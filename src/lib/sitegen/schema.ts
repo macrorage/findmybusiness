@@ -118,6 +118,12 @@ export const GalleryImageSchema = z.object({
   }),
 });
 
+/** Prices come only from the human (site edits), never from the generator. */
+export const PriceListSchema = z
+  .array(z.object({ name: z.string().min(1).max(80), price: z.string().min(1).max(40).describe("As written, e.g. '15 €' or 'od 40 €'") }))
+  .max(60);
+export type PriceList = z.infer<typeof PriceListSchema>;
+
 export const SiteContentSchema = z.object({
   schemaVersion: z.literal(1),
   lang: LanguageSchema,
@@ -127,6 +133,7 @@ export const SiteContentSchema = z.object({
   business: BusinessFactsSchema,
   legal: LegalSchema,
   copy: SiteCopySchema,
+  priceList: PriceListSchema.optional(),
   primaryCta: CtaKindSchema,
   reviews: z.array(ReviewSchema).max(6),
   gallery: z.array(GalleryImageSchema).max(12),

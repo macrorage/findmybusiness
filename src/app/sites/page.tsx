@@ -6,6 +6,9 @@ import { formatUsdMicros } from "@/lib/money";
 import { checkSite, goLiveChecklist, renderSite } from "@/lib/sitegen";
 import { fileSiteStore, isExpired, type StoredSite } from "@/lib/sitegen/store";
 
+import { editSiteAction, undoSiteAction } from "./actions";
+import { SubmitButton } from "./submit-button";
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function SitesPage({ searchParams }: { searchParams: SearchParams }) {
@@ -66,7 +69,7 @@ function SiteCard({ site, t }: { site: StoredSite; t: Dictionary }) {
     <li id={site.slug} className="grid gap-4 border-t pt-6 md:grid-cols-[20rem_1fr] md:gap-8">
       {site.hasOgImage && !expired ? (
         // eslint-disable-next-line @next/next/no-img-element -- generated per site, served by the preview route
-        <img src={`${href}/og.png?v=${encodeURIComponent(site.createdAt)}`} alt="" width={1200} height={630} className="h-auto w-full rounded-md border" />
+        <img src={`${href}/og.png?v=${encodeURIComponent(site.updatedAt ?? site.createdAt)}`} alt="" width={1200} height={630} className="h-auto w-full rounded-md border" />
       ) : (
         <p className="text-sm opacity-70">{expired ? t.sites.expired : t.sites.noImage}</p>
       )}
@@ -83,6 +86,7 @@ function SiteCard({ site, t }: { site: StoredSite; t: Dictionary }) {
           </a>
         )}
         {site.mode === "mock" && <p className="mt-3 text-sm opacity-80">{t.sites.mockNotice}</p>}
+        <EditBox site={site} t={t} />
         {issues.length > 0 && (
           <>
             <h3 className="mt-4 text-sm font-semibold">{t.sites.issuesTitle}</h3>
@@ -107,5 +111,50 @@ function SiteCard({ site, t }: { site: StoredSite; t: Dictionary }) {
         )}
       </div>
     </li>
+  );
+}
+
+function EditBox({ site, t }: { site: StoredSite; t: Dictionary }) {
+  const report = site.lastEdit;
+  const names = (parts: (keyof Dictionary["sites"]["parts"])[]) => parts.map((p) => t.sites.parts[p]).join(", ");
+  const nothingElse = report?.changed.length === 0 && report.rejected.length === 0 && !report.notDone;
+  return (
+    <div className="mt-5">
+      {/* The key empties the box after each change. */}
+      <form key={`${site.updatedAt}-${report?.instruction}`} action={editSiteAction} className="grid max-w-2xl gap-2">
+        <input type="hidden" name="slug" value={site.slug} />
+        <label className="grid gap-1 text-sm">
+          <span className="font-semibold">{t.sites.editLabel}</span>
+          <textarea
+            name="instruction"
+            required
+            minLength={3}
+            maxLength={2000}
+            rows={2}
+            placeholder={t.sites.editHint}
+            className="rounded-md border bg-transparent px-3 py-2 text-base"
+          />
+        </label>
+        <div>
+          <SubmitButton label={t.sites.edit} pendingLabel={t.sites.editing} />
+        </div>
+      </form>
+      {report && (
+        <div role="status" className="mt-3 text-sm">
+          {report.changed.length > 0 && <p>{fmt(t.sites.changed, { parts: names(report.changed) })}</p>}
+          {report.rejected.length > 0 && (
+            <p className="text-red-700 dark:text-red-300">{fmt(t.sites.rejected, { parts: names(report.rejected) })}</p>
+          )}
+          {report.notDone && <p>{fmt(t.sites.notDone, { detail: report.notDone })}</p>}
+          {nothingElse && <p>{t.sites.unchanged}</p>}
+        </div>
+      )}
+      {site.history.length > 0 && (
+        <form action={undoSiteAction} className="mt-3">
+          <input type="hidden" name="slug" value={site.slug} />
+          <SubmitButton label={t.sites.undo} pendingLabel={t.sites.undoing} secondary />
+        </form>
+      )}
+    </div>
   );
 }

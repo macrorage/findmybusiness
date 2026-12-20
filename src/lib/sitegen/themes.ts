@@ -109,6 +109,35 @@ export const LAYOUTS: Record<Layout, { fontPair: string; palettes: Record<string
   },
 };
 
+/** Not picked automatically, only on request ("make it black"). */
+const EXTRA_PALETTES: Record<string, Palette> = {
+  grafit: {
+    bg: "#ffffff", surface: "#f1f2f3", ink: "#17191c", muted: "#555b63", line: "#d5d8dc",
+    brand: "#24282d", onBrand: "#f7f8f9", accent: "#f2f2ee", onAccent: "#17191c",
+  },
+  opeka: {
+    bg: "#ffffff", surface: "#f9f0ea", ink: "#2c1a10", muted: "#6b5345", line: "#e6d5c9",
+    brand: "#9a3f0a", onBrand: "#fff7f1", accent: "#ffe0a8", onAccent: "#3d1c05",
+  },
+};
+
+/** Every layout can use every palette. */
+export const PALETTES: Record<string, Palette> = Object.assign({}, ...Object.values(LAYOUTS).map((l) => l.palettes), EXTRA_PALETTES);
+
+/** How the AI (and the mock) matches "make it blue" to a palette. */
+export const PALETTE_DESCRIPTIONS = {
+  sliva: "plum purple with pink",
+  zajbelj: "muted dark sage green with pale green",
+  kombi: "strong blue with yellow",
+  delavnica: "strong red with white",
+  karo: "dark wine red with warm yellow",
+  vrt: "dark garden green with yellow",
+  morje: "deep sea blue with soft orange",
+  gozd: "grey forest green with soft orange",
+  grafit: "near-black graphite with off-white",
+  opeka: "burnt orange / brick brown with pale yellow",
+} as const;
+
 export function layoutFor(group: string): Layout {
   if (group === "health") return "beauty";
   if (group in LAYOUTS) return group as Layout;
@@ -130,9 +159,9 @@ export function resolveTheme(content: SiteContent): {
   fonts: { heading: FontFace; body: FontFace };
 } {
   const layout = layoutFor(content.template);
-  const palette = LAYOUTS[layout].palettes[content.theme.palette];
+  const palette = PALETTES[content.theme.palette];
   const fonts = FONT_PAIRS[content.theme.fontPair];
-  if (!palette) throw new Error(`Unknown palette "${content.theme.palette}" for ${layout}`);
+  if (!palette) throw new Error(`Unknown palette "${content.theme.palette}"`);
   if (!fonts) throw new Error(`Unknown font pair "${content.theme.fontPair}"`);
   return { layout, palette, fonts };
 }

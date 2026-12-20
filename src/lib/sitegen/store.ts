@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { EditReportSchema } from "./edit";
 import { SiteContentSchema } from "./schema";
 
 export const StoredSiteSchema = z.object({
@@ -14,12 +15,16 @@ export const StoredSiteSchema = z.object({
   placeId: z.string(),
   mode: z.enum(["mock", "live"]),
   createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime().optional(),
   expiresAt: z.iso.datetime(),
   content: SiteContentSchema,
   promptVersion: z.string(),
   model: z.string(),
   costUsdMicros: z.number().int().min(0),
   hasOgImage: z.boolean(),
+  /** Earlier versions for undo, newest last. */
+  history: z.array(SiteContentSchema).default([]),
+  lastEdit: EditReportSchema.optional(),
 });
 export type StoredSite = z.infer<typeof StoredSiteSchema>;
 

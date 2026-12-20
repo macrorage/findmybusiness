@@ -78,6 +78,10 @@ section.band{padding-block:clamp(3.5rem,8vw,6rem)}
 .hours th,.hours td{padding:.6rem 0;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:top}
 .hours td{text-align:right}
 .hours .off{color:var(--muted)}
+section.band.after{padding-top:0}
+.prices{max-width:44rem}
+.prices td{font-weight:600;padding-left:1rem}
+.split .prices{margin-top:0;max-width:none}
 .facts{display:grid;gap:1.25rem;margin-top:1.5rem}
 .facts dt{color:var(--muted);font-size:1rem}
 .facts dd{font-size:1.125rem;font-weight:600}
@@ -146,6 +150,8 @@ h2{font-weight:800;text-transform:uppercase}
 .hero .actions{margin-top:2rem;justify-content:center}
 .hero .rating{margin-top:1.5rem}
 h2{font-weight:700}
+#cenik h2{text-align:center}
+.prices{max-width:40rem;margin-inline:auto}
 .menu{max-width:40rem;margin-inline:auto;text-align:center}
 .services li{padding:.7rem 0}
 .services li+li{border-top:1px solid var(--line)}

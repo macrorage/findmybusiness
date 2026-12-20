@@ -20,6 +20,7 @@ describe.runIf(process.env.RUN_BROWSER_TESTS === "1")("generated sites (real bro
 
   it.each(loadGoldenSet().map((g) => [g.id, g] as const))("%s", { timeout: 60_000 }, async (id, g) => {
     const { content } = await generateSite({ prospect: g.prospect, tradeId: g.trade, language: g.language, legal: g.legal });
+    content.priceList = [{ name: "Prva storitev z daljšim imenom", price: "15 €" }, { name: "Druga", price: "od 40 €" }];
     const bundle = renderSite(content, { mode: "preview" });
     const t = siteStrings(content.lang);
     for (const width of [360, 1280]) {

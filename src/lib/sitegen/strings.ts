@@ -14,6 +14,7 @@ export interface SiteStrings {
   skipToContent: string;
   services: string;
   offer: string;
+  prices: string;
   reviews: string;
   /** {rating} {count} {reviewsWord} */
   ratingLine: string;
@@ -49,6 +50,7 @@ const sl: SiteStrings = {
   skipToContent: "Na vsebino",
   services: "Storitve",
   offer: "Ponudba",
+  prices: "Cenik",
   reviews: "Mnenja strank",
   ratingLine: "{rating} na Googlu, {count} {reviewsWord}",
   reviewsWord: { one: "mnenje", two: "mnenji", few: "mnenja", other: "mnenj" },
@@ -87,6 +89,7 @@ const hr: SiteStrings = {
   skipToContent: "Na sadržaj",
   services: "Usluge",
   offer: "Ponuda",
+  prices: "Cjenik",
   reviews: "Recenzije",
   ratingLine: "{rating} na Googleu, {count} {reviewsWord}",
   reviewsWord: { one: "recenzija", few: "recenzije", other: "recenzija" },
@@ -125,6 +128,7 @@ const en: SiteStrings = {
   skipToContent: "Skip to content",
   services: "Services",
   offer: "What we offer",
+  prices: "Prices",
   reviews: "Reviews",
   ratingLine: "{rating} on Google, {count} {reviewsWord}",
   reviewsWord: { one: "review", other: "reviews" },

@@ -80,9 +80,9 @@ function homePage(ctx: Ctx): string {
     path: "",
     head: html`<script type="application/ld+json">${raw(jsonLd(ctx))}</script>`,
     bodyClass: "has-bar",
-    main: html`${hero(ctx)}${services(ctx)}${about(ctx)}${reviews(ctx)}${visit(ctx)}`,
+    main: html`${hero(ctx)}${services(ctx)}${prices(ctx)}${about(ctx)}${reviews(ctx)}${visit(ctx)}`,
     after: html`<div class="bar">${actionLinks(ctx).slice(0, 2).map((a, i) => button(a, i > 0))}</div>`,
-    nav: html`<nav aria-label="${c.business.name}"><a href="#storitve">${servicesTitle(ctx)}</a>${c.reviews.length > 0 && html`<a href="#mnenja">${t.reviews}</a>`}<a href="#kontakt">${t.contact}</a></nav>`,
+    nav: html`<nav aria-label="${c.business.name}"><a href="#storitve">${servicesTitle(ctx)}</a>${!!c.priceList?.length && html`<a href="#cenik">${t.prices}</a>`}${c.reviews.length > 0 && html`<a href="#mnenja">${t.reviews}</a>`}<a href="#kontakt">${t.contact}</a></nav>`,
   });
 }
 
@@ -210,6 +210,13 @@ function services(ctx: Ctx): SafeHtml {
 
 const servicesInner = (c: SiteContent, title: string) =>
   html`<h2>${title}</h2><ul class="services">${c.copy.services.map((s) => html`<li><h3>${s.name}</h3>${s.description && html`<p>${s.description}</p>`}</li>`)}</ul>`;
+
+function prices({ c, t, layout }: Ctx): SafeHtml | undefined {
+  if (!c.priceList?.length) return undefined;
+  return html`<section class="band after" id="cenik"><div class="wrap${layout === "beauty" && " split"}"><h2 id="cenik-naslov">${t.prices}</h2><table class="hours prices" aria-labelledby="cenik-naslov"><tbody>${c.priceList.map(
+    (p) => html`<tr><th scope="row">${p.name}</th><td>${p.price}</td></tr>`,
+  )}</tbody></table></div></section>`;
+}
 
 function about({ c }: Ctx): SafeHtml {
   const paragraphs = c.copy.about.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);

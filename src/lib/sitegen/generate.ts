@@ -53,7 +53,7 @@ export interface GenerateSiteResult {
 }
 
 const COUNTRY_LANGUAGE: Record<string, SiteLanguage> = { SI: "sl", HR: "hr" };
-const LANGUAGE_NAMES: Record<SiteLanguage, string> = { sl: "Slovenian", hr: "Croatian", en: "English" };
+export const LANGUAGE_NAMES: Record<SiteLanguage, string> = { sl: "Slovenian", hr: "Croatian", en: "English" };
 const MIN_SHOWN_RATING = 4;
 
 /** The local language of a country, or undefined when we have no site texts for it yet. */

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { checkSite, generateSite, renderSite } from "@/lib/sitegen";
 import type { SiteContent } from "@/lib/sitegen/schema";
 import { SITE_LANGUAGES, siteStrings } from "@/lib/sitegen/strings";
-import { LAYOUTS, pickTheme } from "@/lib/sitegen/themes";
+import { PALETTE_DESCRIPTIONS, PALETTES, pickTheme } from "@/lib/sitegen/themes";
 import { loadGoldenSet } from "../golden/golden";
 
 const g01 = loadGoldenSet()[0]!;
@@ -95,15 +95,14 @@ describe("themes and strings", () => {
   };
 
   it("meets WCAG AA contrast in every palette", () => {
-    for (const { palettes } of Object.values(LAYOUTS)) {
-      for (const [name, p] of Object.entries(palettes)) {
-        const pairs = [
-          [p.ink, p.bg], [p.ink, p.surface], [p.muted, p.bg], [p.muted, p.surface], [p.brand, p.bg],
-          [p.brand, p.surface], [p.onBrand, p.brand], [p.onAccent, p.accent], [p.accent, p.brand],
-        ] as const;
-        for (const [a, b] of pairs) expect(contrast(a, b), `${name}: ${a} on ${b}`).toBeGreaterThanOrEqual(4.5);
-      }
+    for (const [name, p] of Object.entries(PALETTES)) {
+      const pairs = [
+        [p.ink, p.bg], [p.ink, p.surface], [p.muted, p.bg], [p.muted, p.surface], [p.brand, p.bg],
+        [p.brand, p.surface], [p.onBrand, p.brand], [p.onAccent, p.accent], [p.accent, p.brand],
+      ] as const;
+      for (const [a, b] of pairs) expect(contrast(a, b), `${name}: ${a} on ${b}`).toBeGreaterThanOrEqual(4.5);
     }
+    expect(Object.keys(PALETTE_DESCRIPTIONS).sort()).toEqual(Object.keys(PALETTES).sort());
   });
 
   it("picks the same theme for the same business", () => {
