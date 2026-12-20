@@ -67,7 +67,7 @@ _**Live test.** Search, site and messages all work with real data (mode `live`, 
 - [ ] **H2 Validation sprint** (PRODUCT §10, Phase 0.5): 2 trades × 2 cities, 25 leads by hand, 5 sites with Claude chat, 25 personal messages, follow-up calls. Write the results here.
 - [ ] **H3 Legal and admin:** a lawyer or accountant checks outreach rules (SI/HR), the privacy and company-details texts of generated sites (`src/lib/sitegen/strings.ts`), a client contract + DPA template, invoicing setup (`s.p.` or `d.o.o.`). PRODUCT §8.
 - [x] **H9 Sender details:** put `SENDER_NAME`, `SENDER_PHONE` (and company, registration number) in `.env`. Live messages need them.
-- [ ] **H4 Domains:** a product domain + a **separate** preview domain.
+- [ ] **H4 Domains:** preview domain **`najden.si`** bought by the owner (2026-12-20), one subdomain per preview. Still open: free Cloudflare account, nameservers pointed to Cloudflare, a product domain.
 - [ ] **H5 Repo visibility:** the GitHub repo is **public**. Decide whether to make it private.
 - [ ] **H6 Native-speaker reviewer** for Slovenian and Croatian sites and messages. Start with the fixed texts in `src/lib/sitegen/strings.ts` and `mock-copy.ts`.
 - [ ] **H7 Docker Desktop:** start it so `pnpm db:start` can run the local Supabase stack (the schema is only tested on PGlite so far).
