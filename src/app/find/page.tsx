@@ -6,6 +6,9 @@ import { findProspects, FinderInputError, parseFinderQuery, type FinderResult, t
 import { SUPPORTED_COUNTRIES } from "@/lib/maps";
 import { formatUsdMicros } from "@/lib/money";
 import { listTrades, tradeLabel } from "@/lib/trades";
+import { siteLanguageFor } from "@/lib/sitegen";
+import { createSiteAction } from "../sites/actions";
+import { SubmitButton } from "../sites/submit-button";
 import { LABEL_STYLES, reasonText } from "./format";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -64,7 +67,7 @@ async function Finder({ searchParams, t }: { searchParams: SearchParams; t: Dict
             {fmt(t.finder.results, { count: result.leads.length })} · {fmt(t.finder.skipped, { count: result.skipped.length })} ·{" "}
             {fmt(t.finder.actualCost, { cost: formatUsdMicros(result.costUsdMicros, intlLocale(locale)) })}
           </p>
-          {result.leads.length === 0 ? <p>{t.finder.empty}</p> : <LeadTable leads={result.leads} t={t} />}
+          {result.leads.length === 0 ? <p>{t.finder.empty}</p> : <LeadTable leads={result.leads} t={t} trade={values.trade} />}
           {result.skipped.length > 0 && (
             <details className="mt-6">
               <summary className="cursor-pointer text-sm opacity-70">{t.finder.skippedTitle}</summary>
@@ -121,14 +124,15 @@ async function Finder({ searchParams, t }: { searchParams: SearchParams; t: Dict
   );
 }
 
-function LeadTable({ leads, t }: { leads: Lead[]; t: Dictionary }) {
+/** With `trade` set, each lead gets a "Make site" button. */
+function LeadTable({ leads, t, trade }: { leads: Lead[]; t: Dictionary; trade?: string }) {
   const locale = intlLocale();
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[760px] text-left text-sm">
+      <table className="w-full min-w-[860px] text-left text-sm">
         <thead className="border-b bg-black/[0.03] dark:bg-white/[0.04]">
           <tr>
-            {[t.finder.columns.score, t.finder.columns.business, t.finder.columns.label, t.finder.columns.rating, t.finder.columns.phone, t.finder.columns.channels, t.finder.columns.reasons].map((h) => (
+            {[t.finder.columns.score, t.finder.columns.business, t.finder.columns.label, t.finder.columns.rating, t.finder.columns.phone, t.finder.columns.channels, t.finder.columns.reasons, ...(trade ? [t.finder.columns.site] : [])].map((h) => (
               <th key={h} className="px-3 py-2 font-medium">
                 {h}
               </th>
@@ -169,6 +173,19 @@ function LeadTable({ leads, t }: { leads: Lead[]; t: Dictionary }) {
                   ))}
                 </ul>
               </td>
+              {trade && (
+                <td className="px-3 py-2">
+                  {siteLanguageFor(prospect.country) && classification.phoneE164 ? (
+                    <form action={createSiteAction}>
+                      <input type="hidden" name="trade" value={trade} />
+                      <input type="hidden" name="prospect" value={JSON.stringify(prospect)} />
+                      <SubmitButton label={t.sites.create} pendingLabel={t.sites.creating} />
+                    </form>
+                  ) : (
+                    <span className="opacity-60">{t.sites.unsupported}</span>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
