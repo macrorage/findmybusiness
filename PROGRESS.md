@@ -8,7 +8,7 @@
 ---
 
 ## ▶ In progress
-_Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) work end to end in mock mode. Next unblocked task: **#19**. With keys in place (👤 H1): (1) one live search, one live site check and one live site generation, (2) connect Supabase (DB logger for `ai_calls`, budget check, saving searches, replace `fileSiteStore`)._
+_Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) work end to end in mock mode. Next unblocked task: **#20** (do it before the first real message: a STOP must be recorded). With keys in place (👤 H1): (1) one live search, one live site check and one live site generation, (2) connect Supabase (DB logger for `ai_calls`, budget check, saving searches, replace `fileSiteStore`)._
 
 ---
 
@@ -47,8 +47,9 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
     - [ ] Still open: try real instructions live (👤 H1). Mock mode only understands a colour, a headline and a price list.
 
 **Phase 3: outreach + CRM** (PRODUCT §5.6, §5.7)
-19. [ ] `src/lib/outreach/`: message per lead and channel (rules in `docs/SALES.md`), copy button and Viber/WhatsApp deep links. The human sends.
-20. [ ] Pipeline board, preview views, do-not-contact (needs Supabase).
+19. [x] `src/lib/outreach/`: first message, reminder, email subject, call script and reply answers per site (prompt `outreach` v1; rules checked in code); copy and Viber/WhatsApp/SMS/email buttons on `/sites`, locked until a human marks the site and messages as reviewed.
+    - [ ] Still open: live messages (👤 H1), native review of `src/lib/outreach/strings.ts` (👤 H6), public preview domain (👤 H4).
+20. [ ] Pipeline: status per business, "sent" date and follow-up reminder, **do-not-contact list that `/find`, site creation and messages all respect** (place ID, phone, email), preview views. Can start on a file store like `fileSiteStore`; move to Supabase later.
 
 **Phase 4+:** see PRODUCT §10 (roadmap).
 
@@ -61,6 +62,7 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
   - Supabase project, DataForSEO account, Cloudflare account.
 - [ ] **H2 Validation sprint** (PRODUCT §10, Phase 0.5): 2 trades × 2 cities, 25 leads by hand, 5 sites with Claude chat, 25 personal messages, follow-up calls. Write the results here.
 - [ ] **H3 Legal and admin:** a lawyer or accountant checks outreach rules (SI/HR), the privacy and company-details texts of generated sites (`src/lib/sitegen/strings.ts`), a client contract + DPA template, invoicing setup (`s.p.` or `d.o.o.`). PRODUCT §8.
+- [ ] **H9 Sender details:** put `SENDER_NAME`, `SENDER_PHONE` (and company, registration number) in `.env`. Live messages need them.
 - [ ] **H4 Domains:** a product domain + a **separate** preview domain.
 - [ ] **H5 Repo visibility:** the GitHub repo is **public**. Decide whether to make it private.
 - [ ] **H6 Native-speaker reviewer** for Slovenian and Croatian sites and messages. Start with the fixed texts in `src/lib/sitegen/strings.ts` and `mock-copy.ts`.
@@ -127,6 +129,10 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 | 2026-12-20 | `src/lib/access.ts` blocks live searches and new sites in production builds until login exists | Same rule for everything that costs money or stores data | claude |
 | 2026-12-20 | Site edits: the AI returns a patch; `applyEdit` rejects any price, phone, email, hours or company detail not written in the instruction | The AI can't invent facts; the report is computed by comparing versions, not taken from the AI | claude |
 | 2026-12-20 | Server actions call `revalidatePath` before `redirect` to the same page | Without it the browser shows a cached page after the action | claude |
+| 2026-12-20 | Outreach: the AI writes only sentences; code adds the link, sender and STOP line, and flags links, unknown numbers, prices and pressure | These parts must never be missing or wrong | claude |
+| 2026-12-20 | Messages say "the Google profile has no website link", not "you have no website"; an own site is never called outdated | It's all the listing proves | claude |
+| 2026-12-20 | `reviewedAt` on a stored site unlocks copy/open buttons; any edit, undo or rewrite clears it | PRODUCT §5.7: nothing is contacted without review | claude |
+| 2026-12-20 | Previews name the sender and the data source and offer removal | SALES.md §2 rule 3, GDPR transparency | claude |
 
 ---
 
@@ -139,6 +145,12 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 - Left unfinished: ...
 - Next tool should: ...
 -->
+
+### 2026-12-20 · claude · Outreach messages (Next up #19)
+- Did: `src/lib/outreach/`, prompt `outreach` v1, messages section and review step on `/sites`, `SENDER_*` env vars, author line in the preview note.
+- Verified: `pnpm check` (156 tests), `pnpm build` and browser tests pass; make site → write → review → WhatsApp link tried in the app (nothing sent).
+- Not done: no live AI call; opening Viber, SMS and email apps not tried; STOP replies are not recorded yet (#20).
+- Next tool should: start #20.
 
 ### 2026-12-20 · claude · Plain-language site edits (Next up #18)
 - Did: `edit.ts`, `mock-edit.ts`, prompt `site_edit` v1, price list in schema and templates, palettes shared by all layouts (+ grafit, opeka), version history (20) with undo, edit box on `/sites`. Making a site again keeps the edited version in history.
@@ -186,8 +198,3 @@ _Nothing in progress. Phases 0 and 1 and the first version of Phase 2 (sites) wo
 - Did: `src/lib/sitegen/schema.ts` (languages, AI copy schema, facts, legal, reviews, gallery, full site content), `src/lib/trades.ts` + 7 trade JSONs with sl/hr/en labels, keywords, Maps categories, services. 11 new tests (incl. Claude and Gemini schema conversion).
 - Verified: `pnpm check` passes (48 tests).
 - Next tool should: start #6.
-
-### 2026-11-26 · claude · AI wrapper (Next up #4)
-- Did: `src/lib/ai/` (types, models + prices, routing, errors, prompt loader, providers: anthropic / google / mock, `generateText` / `generateObject` with retry-once-on-invalid-JSON and fallback route). `src/lib/env.ts` (Zod-validated env). 21 new tests (mocked SDKs check the exact request shape). PRODUCT §6 table updated.
-- Verified: `pnpm check` passes (37 tests). No live API call was made (no keys yet: H1).
-- Next tool should: start #5.
