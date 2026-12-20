@@ -51,7 +51,7 @@ export async function renderOgImage(content: SiteContent): Promise<Buffer> {
       const wrap = hero.querySelector<HTMLElement>(".wrap")!;
       const h1 = hero.querySelector("h1")!;
       const ok = () => wrap.offsetHeight <= hero.clientHeight;
-      h1.style.maxWidth = "none";
+      if (!ok()) h1.style.maxWidth = "none";
       for (let rem = 3.4; !ok() && rem > 1.6; rem -= 0.2) h1.style.setProperty("font-size", `${rem}rem`, "important");
       return ok();
     });

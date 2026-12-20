@@ -1,5 +1,8 @@
 /** Stored preview sites: create from a listing, edit in plain language, undo. */
+import { classifyProspect } from "@/lib/classify";
 import { getEnv } from "@/lib/env";
+import { onlineFrom, outreachFacts, writeOutreach } from "@/lib/outreach";
+import { getTrade } from "@/lib/trades";
 import { renderOgImage } from "./browser";
 import { editSite } from "./edit";
 import { generateSite, type GenerateSiteInput } from "./generate";
@@ -45,6 +48,7 @@ export async function createPreviewSite(input: GenerateSiteInput, deps: CreateSi
     costUsdMicros: result.costUsdMicros,
     hasOgImage: og !== undefined,
     // Generating again must not silently throw away edits: the old version stays one undo away.
+    online: onlineFrom(classifyProspect(input.prospect, getTrade(input.tradeId))),
     history: existing ? [...existing.history, existing.content].slice(-MAX_HISTORY) : [],
   };
   await store.save(site, og);
@@ -72,6 +76,7 @@ export async function editPreviewSite(slug: string, instruction: string, deps: C
     history: [...site.history, site.content].slice(-MAX_HISTORY),
     updatedAt: (deps.now ?? new Date()).toISOString(),
     hasOgImage: og !== undefined,
+    reviewedAt: undefined,
   } satisfies Partial<StoredSite>);
   await store.save(next, og);
   return next;
@@ -90,7 +95,31 @@ export async function undoPreviewSite(slug: string, deps: CreateSiteDeps = {}): 
     updatedAt: (deps.now ?? new Date()).toISOString(),
     hasOgImage: og !== undefined,
     lastEdit: undefined,
+    reviewedAt: undefined,
   };
   await store.save(next, og);
+  return next;
+}
+
+export async function writeSiteOutreach(slug: string, deps: CreateSiteDeps = {}): Promise<StoredSite> {
+  const store = deps.store ?? fileSiteStore();
+  const site = await mustGet(store, slug);
+  const { parts, promptVersion, costUsdMicros } = await writeOutreach(outreachFacts(site.content, site.online));
+  const next: StoredSite = {
+    ...site,
+    outreach: { parts, promptVersion },
+    costUsdMicros: site.costUsdMicros + costUsdMicros,
+    reviewedAt: undefined,
+  };
+  await store.save(next);
+  return next;
+}
+
+export async function setSiteReviewed(slug: string, reviewed: boolean, deps: CreateSiteDeps = {}): Promise<StoredSite> {
+  const store = deps.store ?? fileSiteStore();
+  const site = await mustGet(store, slug);
+  if (reviewed && !site.outreach) throw new Error("Write the messages first");
+  const next: StoredSite = { ...site, reviewedAt: reviewed ? (deps.now ?? new Date()).toISOString() : undefined };
+  await store.save(next);
   return next;
 }

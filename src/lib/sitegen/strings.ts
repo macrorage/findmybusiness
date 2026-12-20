@@ -33,6 +33,8 @@ export interface SiteStrings {
   channels: { call: string; viber: string; whatsapp: string; email: string; form: string };
   /** {name} */
   demoNote: string;
+  /** {author}: who made the proposal, so the business knows whom to ask. */
+  demoAuthor: string;
   back: string;
   legalTitle: string;
   legalSlug: string;
@@ -66,6 +68,7 @@ const sl: SiteStrings = {
   days: { mon: "Ponedeljek", tue: "Torek", wed: "Sreda", thu: "Četrtek", fri: "Petek", sat: "Sobota", sun: "Nedelja" },
   channels: { call: "Pokličite", viber: "Viber", whatsapp: "WhatsApp", email: "E-pošta", form: "Povpraševanje" },
   demoNote: "Predlog spletne strani, pripravljen za: {name}. To ni uradna stran podjetja.",
+  demoAuthor: "Avtor predloga: {author}. Podatki so iz javnega Google profila; na vašo željo predlog odstranimo.",
   back: "Nazaj na prvo stran",
   legalTitle: "Podatki o podjetju",
   legalSlug: "podatki-o-podjetju",
@@ -105,6 +108,7 @@ const hr: SiteStrings = {
   days: { mon: "Ponedjeljak", tue: "Utorak", wed: "Srijeda", thu: "Četvrtak", fri: "Petak", sat: "Subota", sun: "Nedjelja" },
   channels: { call: "Nazovite", viber: "Viber", whatsapp: "WhatsApp", email: "E-mail", form: "Upit" },
   demoNote: "Prijedlog web stranice pripremljen za: {name}. Ovo nije službena stranica tvrtke.",
+  demoAuthor: "Autor prijedloga: {author}. Podaci su s javnog Google profila; na vaš zahtjev prijedlog uklanjamo.",
   back: "Natrag na početnu",
   legalTitle: "Podaci o tvrtki",
   legalSlug: "podaci-o-tvrtki",
@@ -144,6 +148,7 @@ const en: SiteStrings = {
   days: { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" },
   channels: { call: "Call", viber: "Viber", whatsapp: "WhatsApp", email: "Email", form: "Enquiry" },
   demoNote: "Website proposal prepared for: {name}. This is not the company's official website.",
+  demoAuthor: "Proposal by {author}. The details come from the public Google profile; we'll remove the proposal if you ask.",
   back: "Back to the home page",
   legalTitle: "Company details",
   legalSlug: "company-details",

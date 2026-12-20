@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { OnlineSchema, OutreachPartsSchema } from "@/lib/outreach";
 import { EditReportSchema } from "./edit";
 import { SiteContentSchema } from "./schema";
 
@@ -25,6 +26,10 @@ export const StoredSiteSchema = z.object({
   /** Earlier versions for undo, newest last. */
   history: z.array(SiteContentSchema).default([]),
   lastEdit: EditReportSchema.optional(),
+  online: OnlineSchema.default({ kind: "unknown" }),
+  outreach: z.object({ parts: OutreachPartsSchema, promptVersion: z.string() }).optional(),
+  /** A human read the site and the messages. Cleared by every change; nothing is contacted without it (PRODUCT §5.7). */
+  reviewedAt: z.iso.datetime().optional(),
 });
 export type StoredSite = z.infer<typeof StoredSiteSchema>;
 

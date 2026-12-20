@@ -1,12 +1,27 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { fmt, getDictionary, intlLocale, type Dictionary } from "@/i18n";
+import { formatPhone } from "@/lib/classify";
+import { getEnv } from "@/lib/env";
 import { formatUsdMicros } from "@/lib/money";
+import {
+  checkOutreach,
+  composeMessages,
+  contactOptions,
+  getSender,
+  isLocalUrl,
+  OBJECTIONS,
+  outreachFacts,
+  type OutreachIssue,
+} from "@/lib/outreach";
 import { checkSite, goLiveChecklist, renderSite } from "@/lib/sitegen";
+import type { SiteLanguage } from "@/lib/sitegen/strings";
 import { fileSiteStore, isExpired, type StoredSite } from "@/lib/sitegen/store";
 
-import { editSiteAction, undoSiteAction } from "./actions";
+import { editSiteAction, setReviewedAction, undoSiteAction, writeOutreachAction } from "./actions";
+import { MessageBox } from "./outreach-box";
 import { SubmitButton } from "./submit-button";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -34,6 +49,8 @@ async function SiteList({ searchParams, t }: { searchParams: SearchParams; t: Di
   await connection();
   const { error } = await searchParams;
   const sites = await fileSiteStore().list();
+  const head = await headers();
+  const origin = getEnv().PREVIEW_BASE_URL ?? `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}`;
   return (
     <>
       {typeof error === "string" && (
@@ -51,7 +68,7 @@ async function SiteList({ searchParams, t }: { searchParams: SearchParams; t: Di
       ) : (
         <ul className="mt-8 grid gap-8">
           {sites.map((site) => (
-            <SiteCard key={site.slug} site={site} t={t} />
+            <SiteCard key={site.slug} site={site} origin={origin} t={t} />
           ))}
         </ul>
       )}
@@ -59,7 +76,7 @@ async function SiteList({ searchParams, t }: { searchParams: SearchParams; t: Di
   );
 }
 
-function SiteCard({ site, t }: { site: StoredSite; t: Dictionary }) {
+function SiteCard({ site, origin, t }: { site: StoredSite; origin: string; t: Dictionary }) {
   const { content } = site;
   const href = `/preview/${site.slug}`;
   const issues = checkSite(content, renderSite(content, { mode: "preview", basePath: href }), href);
@@ -109,6 +126,9 @@ function SiteCard({ site, t }: { site: StoredSite; t: Dictionary }) {
             </ul>
           </>
         )}
+        {!expired && (
+          <Outreach site={site} previewUrl={`${origin}${href}`} siteHasErrors={issues.some((i) => i.severity === "error")} t={t} />
+        )}
       </div>
     </li>
   );
@@ -156,5 +176,112 @@ function EditBox({ site, t }: { site: StoredSite; t: Dictionary }) {
         </form>
       )}
     </div>
+  );
+}
+
+function Outreach({
+  site,
+  previewUrl,
+  siteHasErrors,
+  t,
+}: {
+  site: StoredSite;
+  previewUrl: string;
+  siteHasErrors: boolean;
+  t: Dictionary;
+}) {
+  const o = t.outreach;
+  const sender = getSender();
+  const { content, outreach } = site;
+  const live = getEnv().AI_PROVIDER_MODE === "live";
+
+  const writeForm = (label: string, secondary: boolean) => (
+    <form action={writeOutreachAction}>
+      <input type="hidden" name="slug" value={site.slug} />
+      <SubmitButton label={label} pendingLabel={o.writing} secondary={secondary} />
+    </form>
+  );
+  if (!sender || !outreach) {
+    return (
+      <section className="mt-8">
+        <h3 className="mb-2 text-lg font-semibold">{o.title}</h3>
+        {sender ? writeForm(o.write, false) : <p className="text-sm">{o.noSender}</p>}
+      </section>
+    );
+  }
+
+  const issues: OutreachIssue[] = checkOutreach(outreach.parts, outreachFacts(content, site.online));
+  // In demo mode everything is fake and local anyway, so only mention it.
+  if (isLocalUrl(previewUrl)) issues.push({ code: "local_link", severity: live ? "error" : "warning", detail: "" });
+  if (live && site.mode === "mock") issues.push({ code: "demo_site", severity: "error", detail: "" });
+  const blocked = siteHasErrors || issues.some((i) => i.severity === "error");
+  const enabled = !blocked && site.reviewedAt !== undefined;
+
+  const messages = composeMessages(outreach.parts, content.lang as SiteLanguage, sender, previewUrl);
+  const options = contactOptions(content);
+  const box = { subject: messages.emailSubject, options, enabled, labels: o };
+  return (
+    <section className="mt-8 max-w-2xl">
+      <h3 className="text-lg font-semibold">{o.title}</h3>
+      {issues.length > 0 && (
+        <ul className="mt-2 list-disc pl-5 text-sm">
+          {issues.map((issue, i) => (
+            <li key={i} className={issue.severity === "error" ? "text-red-700 dark:text-red-300" : ""}>
+              {fmt(o.issues[issue.code], { detail: issue.detail })}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-sm">
+        {blocked
+          ? o.fixFirst
+          : site.reviewedAt
+            ? fmt(o.reviewed, { date: new Date(site.reviewedAt).toLocaleDateString(intlLocale()) })
+            : o.reviewFirst}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {!blocked && (
+          <form action={setReviewedAction}>
+            <input type="hidden" name="slug" value={site.slug} />
+            <input type="hidden" name="reviewed" value={site.reviewedAt ? "0" : "1"} />
+            <SubmitButton
+              label={site.reviewedAt ? o.unmark : o.markReviewed}
+              pendingLabel={o.saving}
+              secondary={site.reviewedAt !== undefined}
+            />
+          </form>
+        )}
+        {writeForm(o.rewrite, true)}
+      </div>
+      {/* Keys reset the boxes when the messages are written again. */}
+      <div className="mt-5 grid gap-6">
+        <MessageBox key={`first-${messages.first}`} title={o.first} text={messages.first} {...box} />
+        <MessageBox key={`follow-${messages.followUp}`} title={o.followUp} text={messages.followUp} {...box} />
+      </div>
+      {options.some((x) => x.channel === "email") && (
+        <p className="mt-3 text-sm">{fmt(o.emailSubject, { subject: messages.emailSubject })}</p>
+      )}
+      <details className="mt-5">
+        <summary className="cursor-pointer text-sm font-medium">{o.callScript}</summary>
+        {content.business.phone && <p className="mt-2 text-sm">{formatPhone(content.business.phone)}</p>}
+        <ol className="mt-2 list-decimal pl-5 text-sm">
+          {messages.callScript.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ol>
+      </details>
+      <details className="mt-3">
+        <summary className="cursor-pointer text-sm font-medium">{o.replies}</summary>
+        <dl className="mt-2 grid gap-3 text-sm">
+          {OBJECTIONS.map((key) => (
+            <div key={key}>
+              <dt className="opacity-70">{o.objections[key]}</dt>
+              <dd>{messages.replies[key]}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      <p className="mt-4 text-sm font-medium">{o.stop}</p>
+    </section>
   );
 }

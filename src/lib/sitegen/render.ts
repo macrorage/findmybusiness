@@ -27,6 +27,8 @@ export interface RenderOptions {
   basePath?: string;
   /** Absolute URL of the home page, for canonical and Open Graph tags. */
   siteUrl?: string;
+  /** Name and contact of whoever made the proposal; shown in the demo note. */
+  author?: string;
   /** Set when og.png exists next to the site. */
   hasOgImage?: boolean;
 }
@@ -164,7 +166,7 @@ ${p.head}
 </head>
 <body class="${p.bodyClass ?? ""}">
 <a class="skip" href="#vsebina">${t.skipToContent}</a>
-${o.mode === "preview" && html`<aside class="demo"><div class="wrap">${fmt(t.demoNote, { name: c.business.name })}</div></aside>`}
+${o.mode === "preview" && html`<aside class="demo"><div class="wrap">${fmt(t.demoNote, { name: c.business.name })}${o.author && html` ${fmt(t.demoAuthor, { author: o.author })}`}</div></aside>`}
 <header class="top"><div class="wrap"><a class="name" href="${homeHref(ctx)}">${c.business.name}</a>${p.nav}</div></header>
 <main id="vsebina">${p.main}</main>
 <footer><div class="wrap"><p>${c.legal.companyName}</p><ul><li><a href="${base}/${t.legalSlug}">${t.legalTitle}</a></li><li><a href="${base}/${t.privacySlug}">${t.privacyTitle}</a></li></ul></div></footer>

@@ -1,5 +1,6 @@
 /** Serves generated preview sites: /preview/<slug>, /preview/<slug>/zasebnost, /preview/<slug>/fonts/… */
 import { getEnv } from "@/lib/env";
+import { getSender } from "@/lib/outreach";
 import { renderSite } from "@/lib/sitegen";
 import { fileSiteStore, isExpired } from "@/lib/sitegen/store";
 
@@ -30,8 +31,10 @@ export async function GET(request: Request, ctx: RouteContext<"/preview/[slug]/[
 
   const basePath = `/preview/${slug}`;
   const origin = getEnv().PREVIEW_BASE_URL ?? new URL(request.url).origin;
+  const sender = getSender();
   const bundle = renderSite(site.content, {
     mode: "preview",
+    author: sender && [sender.name, sender.company, sender.regNumber, sender.phone].filter(Boolean).join(", "),
     basePath,
     siteUrl: `${origin}${basePath}`,
     hasOgImage: site.hasOgImage,

@@ -12,6 +12,10 @@ const EnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: optional,
   SUPABASE_SERVICE_ROLE_KEY: optional,
   ALLOWED_ADMIN_EMAIL: optional,
+  SENDER_NAME: optional,
+  SENDER_PHONE: optional,
+  SENDER_COMPANY: optional,
+  SENDER_REG_NUMBER: optional,
   /** Origin of the separate preview domain. Unset: previews use the app's own origin. */
   PREVIEW_BASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().transform((u) => u.replace(/\/+$/, "")).optional()),
   APP_LOCALE: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["sl", "en"]).default("sl")),
