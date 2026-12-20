@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { fmt, getDictionary, intlLocale, type Dictionary } from "@/i18n";
 import { formatPhone } from "@/lib/classify";
 import { formatMoney } from "@/lib/money";
+import { previewHost } from "@/lib/deploy/previews";
 import { contactOptions } from "@/lib/outreach";
 import { isDue, nextStep, OUTCOMES, pipelineStatus, type PipelineStatus } from "@/lib/pipeline";
 import { doNotContactList, matchesEntry, siteContactIds } from "@/lib/pipeline/do-not-contact";
@@ -49,6 +50,13 @@ async function PipelineList({ searchParams, t }: { searchParams: SearchParams; t
   const { error, blocked } = await searchParams;
   const store = fileSiteStore();
   const [sites, entries] = await Promise.all([store.list(), doNotContactList().entries()]);
+  let viewsError: string | undefined;
+  const onlineViews = await previewHost()
+    ?.views()
+    .catch((err: unknown) => {
+      viewsError = err instanceof Error ? err.message : String(err);
+      return undefined;
+    });
   const rows: Row[] = await Promise.all(
     sites.map(async (site) => {
       const doNotContact = siteContactIds(site).some((ids) => matchesEntry(entries, ids));
@@ -56,7 +64,7 @@ async function PipelineList({ searchParams, t }: { searchParams: SearchParams; t
       return {
         site,
         status: pipelineStatus(site.pipeline, { reviewed: site.reviewedAt !== undefined, doNotContact }),
-        views: await store.getViews(site.slug),
+        views: [...(await store.getViews(site.slug)), ...(onlineViews?.get(site.slug) ?? [])].sort((a, b) => a.at.localeCompare(b.at)),
         due: !doNotContact && step !== undefined && step.kind !== "first" && isDue(step),
       };
     }),
@@ -70,6 +78,7 @@ async function PipelineList({ searchParams, t }: { searchParams: SearchParams; t
           {fmt(t.crm.error, { message: error })}
         </p>
       )}
+      {viewsError && <p className="mt-6 text-sm text-red-700 dark:text-red-300">{fmt(t.crm.viewsFailed, { message: viewsError })}</p>}
       {blocked === "1" && (
         <p role="status" className="mt-6 rounded-md border px-3 py-2">
           {t.crm.contactBlocked}

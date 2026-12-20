@@ -8,7 +8,7 @@
 ---
 
 ## ▶ In progress
-_**Live test.** Search, site and messages all work with real data (mode `live`, local `.env`). One real lead's site is in `.data/` waiting for the owner's opinion; **nothing is sent**. **The owner doesn't like the website designs**; they come right after the system works (`docs/WEBSITES.md`), so don't polish the current layouts. Next: (1) public preview address (👤 H4: domain + Cloudflare), without it live messages stay blocked, (2) first live website check with Gemini on a `needs_check` lead + the "check website" button (#12), (3) Supabase, login, budget cap, (4) website designs (#21)._
+_**Live test.** Search, site and messages all work with real data (mode `live`, local `.env`). One real lead's site is in `.data/` waiting for the owner's opinion; **nothing is sent**. **The owner doesn't like the website designs**; they come right after the system works (`docs/WEBSITES.md`), so don't polish the current layouts. Next: (1) public previews are **built but not live**: 👤 `CLOUDFLARE_API_TOKEN` in `.env` (permissions in `.env.example`), then `pnpm preview:setup`, then publish an **invented** site and check it on a phone; only then a real one, when the owner says so, (2) first live website check with Gemini on a `needs_check` lead + the "check website" button (#12), (3) Supabase, login, budget cap, (4) website designs (#21)._
 
 ---
 
@@ -67,7 +67,7 @@ _**Live test.** Search, site and messages all work with real data (mode `live`, 
 - [ ] **H2 Validation sprint** (PRODUCT §10, Phase 0.5): 2 trades × 2 cities, 25 leads by hand, 5 sites with Claude chat, 25 personal messages, follow-up calls. Write the results here.
 - [ ] **H3 Legal and admin:** a lawyer or accountant checks outreach rules (SI/HR), the privacy and company-details texts of generated sites (`src/lib/sitegen/strings.ts`), a client contract + DPA template, invoicing setup (`s.p.` or `d.o.o.`). PRODUCT §8.
 - [x] **H9 Sender details:** put `SENDER_NAME`, `SENDER_PHONE` (and company, registration number) in `.env`. Live messages need them.
-- [ ] **H4 Domains:** preview domain **`najden.si`** bought by the owner (2026-12-20), one subdomain per preview. Still open: free Cloudflare account, nameservers pointed to Cloudflare, a product domain.
+- [ ] **H4 Domains:** preview domain **`najden.si`** bought by the owner (2026-12-20), one subdomain per preview, connected to Cloudflare. Still open: `CLOUDFLARE_API_TOKEN` in `.env`, a product domain.
 - [ ] **H5 Repo visibility:** the GitHub repo is **public**. Decide whether to make it private.
 - [ ] **H6 Native-speaker reviewer** for Slovenian and Croatian sites and messages. Start with the fixed texts in `src/lib/sitegen/strings.ts` and `mock-copy.ts`.
 - [ ] **H7 Docker Desktop:** start it so `pnpm db:start` can run the local Supabase stack (the schema is only tested on PGlite so far).
@@ -147,10 +147,19 @@ _**Live test.** Search, site and messages all work with real data (mode `live`, 
 | 2026-12-20 | Booking is a labelled, CSS-only example in previews; `renderSite` never outputs it in production mode | Shows the upsell without misleading real customers | claude |
 | 2026-12-20 | Photos and logo are uploaded by the human with a permission tick; never taken from Google. Re-encoded with sharp; stock photos get a note on the page | PRODUCT §5.5, copyright | claude |
 | 2026-12-20 | Website first, system second: an approved design per trade becomes the template; current layouts are placeholders | Owner: the sites look manufactured and like an afterthought | human |
+| 2026-12-20 | Published previews: one Worker on `*.najden.si`, files in KV, sites + views in D1; `pnpm preview:setup` creates it all; only `PREVIEW_DOMAIN` + token in `.env` (replaces `PREVIEW_BASE_URL`) | Works while the app runs only locally; one setup for any number of sites | claude |
+| 2026-12-20 | Public address = business name without the random part (full slug if taken); data goes online only by a click; opt-outs take it offline | The address is the first thing the owner reads; the content is noindex and expires | claude |
+| 2026-12-20 | `miniflare` pinned to v4 for tests | v5's docs still describe the v4 config | claude |
 
 ---
 
 ## 📓 Session log (newest first, keep the last 10)
+
+### 2026-12-20 · claude · Publishing previews on najden.si
+- Did: `src/lib/deploy/` (Worker, Cloudflare client, `previews.ts`), `src/lib/sitegen/publish.ts`, `scripts/preview-setup.mts`, publish / take offline on `/sites`, online views on `/pipeline`, live messages need a current published preview.
+- Verified: `pnpm check` (186 tests, incl. Cloudflare's runtime locally) and `pnpm build`; setup script only against a fake Cloudflare; domain's nameservers point to Cloudflare.
+- Not done: nothing ran on the real Cloudflare account (no token yet); publish buttons not clicked in the app.
+- Next tool should: see "In progress".
 
 ### 2026-12-20 · claude · Owner's feedback on the websites
 - Did: wrote `docs/WEBSITES.md` (design first, one template per trade) and added it as #21. No code changed.
@@ -210,8 +219,3 @@ _**Live test.** Search, site and messages all work with real data (mode `live`, 
 - Did: researched OPSI/AJPES PRS (dataset page + field catalogue), bizi.si terms, data.gov.hr. Wrote `docs/decisions/0001-registry-access.md`.
 - Not done: Croatian developer portal (redirect loop for automated fetches), Serbia/BiH/MK.
 - Next tool should: see "In progress" (everything left waits on 👤 tasks).
-
-### 2026-11-26 · claude · Find prospects page (Next up #12)
-- Did: `src/lib/finder/` (query validation, pipeline, live-mode guard), `src/app/find/page.tsx` + `format.ts`, home page link, reason/signal/finder strings (sl + en), `formatUsdMicros`, `formatPhone`, `.claude/launch.json` (dev server on port 3123). 3 new tests.
-- Verified: `pnpm check` passes (95 tests); page checked in the browser pane (desktop and 375 px, HR and SI queries, no console errors, no page-level horizontal scroll).
-- Next tool should: start #13 (research only).

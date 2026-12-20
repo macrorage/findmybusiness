@@ -1,20 +1,10 @@
-/** Serves generated preview sites: /preview/<slug>, /preview/<slug>/zasebnost, /preview/<slug>/fonts/… */
-import { getEnv } from "@/lib/env";
-import { getSender } from "@/lib/outreach";
+/** Serves generated preview sites on this computer (published ones: src/lib/deploy/worker.ts): /preview/<slug>, /preview/<slug>/zasebnost, /preview/<slug>/fonts/… */
+import { PREVIEW_HEADERS as HEADERS } from "@/lib/deploy/worker";
 import { viewDevice } from "@/lib/pipeline/views";
 import { renderSite } from "@/lib/sitegen";
 import { assertContactAllowed, DoNotContactError } from "@/lib/sitegen/create";
+import { previewAuthor } from "@/lib/sitegen/publish";
 import { fileSiteStore, isExpired } from "@/lib/sitegen/store";
-
-const HEADERS = {
-  "X-Robots-Tag": "noindex, nofollow",
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
-  // Generated sites have no scripts and load nothing from elsewhere; make the browser enforce it.
-  "Content-Security-Policy":
-    "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
-  "Cache-Control": "private, no-store",
-};
 
 export async function GET(request: Request, ctx: RouteContext<"/preview/[slug]/[[...path]]">) {
   const { slug, path = [] } = await ctx.params;
@@ -50,11 +40,10 @@ export async function GET(request: Request, ctx: RouteContext<"/preview/[slug]/[
   }
 
   const basePath = `/preview/${slug}`;
-  const origin = getEnv().PREVIEW_BASE_URL ?? new URL(request.url).origin;
-  const sender = getSender();
+  const origin = new URL(request.url).origin;
   const bundle = renderSite(site.content, {
     mode: "preview",
-    author: sender && [sender.name, sender.company, sender.regNumber, sender.phone].filter(Boolean).join(", "),
+    author: previewAuthor(),
     basePath,
     siteUrl: `${origin}${basePath}`,
     hasOgImage: site.hasOgImage,

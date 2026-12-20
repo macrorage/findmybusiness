@@ -18,8 +18,10 @@ import {
 } from "@/lib/outreach";
 import { isDue, nextStep } from "@/lib/pipeline";
 import { doNotContactList, matchesEntry, siteContactIds } from "@/lib/pipeline/do-not-contact";
+import { previewUrl } from "@/lib/deploy/previews";
 import { checkSite, goLiveChecklist, renderSite } from "@/lib/sitegen";
 import type { SiteLanguage } from "@/lib/sitegen/strings";
+import { isOutdatedOnline } from "@/lib/sitegen/publish";
 import { fileSiteStore, isExpired, type StoredSite } from "@/lib/sitegen/store";
 
 import { BlockForm, ContactLog, nextStepText, RecordForm } from "../pipeline/contact-forms";
@@ -27,10 +29,15 @@ import {
   addMediaAction,
   editSiteAction,
   hideReviewAction,
+  publishAction,
   refreshReviewsAction,
   removeMediaAction,
   setBookingDemoAction,
-  setReviewedAction, undoSiteAction, writeOutreachAction } from "./actions";
+  setReviewedAction,
+  undoSiteAction,
+  unpublishAction,
+  writeOutreachAction,
+} from "./actions";
 import { MessageBox } from "./outreach-box";
 import { SubmitButton } from "./submit-button";
 
@@ -60,7 +67,7 @@ async function SiteList({ searchParams, t }: { searchParams: SearchParams; t: Di
   const { error } = await searchParams;
   const [sites, optOuts] = await Promise.all([fileSiteStore().list(), doNotContactList().entries()]);
   const head = await headers();
-  const origin = getEnv().PREVIEW_BASE_URL ?? `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}`;
+  const origin = `${head.get("x-forwarded-proto") ?? "http"}://${head.get("host")}`;
   return (
     <>
       {typeof error === "string" && (
@@ -98,7 +105,8 @@ function SiteCard({ site, origin, blocked, t }: { site: StoredSite; origin: stri
     return (
       <li id={site.slug} className="border-t pt-6">
         <h2 className="text-xl font-semibold">{content.business.name}</h2>
-        <p className="mt-1 text-sm">{t.crm.blockedNote}</p>
+        <p className="mt-1 text-sm">{site.published ? t.sites.publish.stillOnline : t.crm.blockedNote}</p>
+        {site.published && <TakeDownForm slug={site.slug} t={t} />}
       </li>
     );
   }
@@ -106,6 +114,8 @@ function SiteCard({ site, origin, blocked, t }: { site: StoredSite; origin: stri
   const issues = checkSite(content, renderSite(content, { mode: "preview", basePath: href }), href);
   const checklist = goLiveChecklist(content);
   const expired = isExpired(site);
+  const domain = getEnv().PREVIEW_DOMAIN;
+  const online = site.published && domain ? previewUrl(site.published.name, domain) : undefined;
   return (
     <li id={site.slug} className="grid gap-4 border-t pt-6 md:grid-cols-[20rem_1fr] md:gap-8">
       {site.hasOgImage && !expired ? (
@@ -127,6 +137,7 @@ function SiteCard({ site, origin, blocked, t }: { site: StoredSite; origin: stri
           </a>
         )}
         {site.mode === "mock" && <p className="mt-3 text-sm opacity-80">{t.sites.mockNotice}</p>}
+        <Publish site={site} online={online} canPublish={!issues.some((i) => i.severity === "error")} t={t} />
         <EditBox site={site} t={t} />
         <Extras site={site} t={t} />
         {issues.length > 0 && (
@@ -152,13 +163,54 @@ function SiteCard({ site, origin, blocked, t }: { site: StoredSite; origin: stri
           </>
         )}
         {!expired && (
-          <Outreach site={site} previewUrl={`${origin}${href}`} siteHasErrors={issues.some((i) => i.severity === "error")} t={t} />
+          <Outreach site={site} link={online ?? `${origin}${href}`} siteHasErrors={issues.some((i) => i.severity === "error")} t={t} />
         )}
         <div className="mt-6">
           <BlockForm slug={site.slug} back="/sites" t={t} />
         </div>
       </div>
     </li>
+  );
+}
+
+function TakeDownForm({ slug, t }: { slug: string; t: Dictionary }) {
+  return (
+    <form action={unpublishAction}>
+      <input type="hidden" name="slug" value={slug} />
+      <SubmitButton label={t.sites.publish.takeDown} pendingLabel={t.sites.publish.takingDown} secondary />
+    </form>
+  );
+}
+
+/** The public address of the preview. */
+function Publish({ site, online, canPublish, t }: { site: StoredSite; online?: string; canPublish: boolean; t: Dictionary }) {
+  const p = t.sites.publish;
+  const env = getEnv();
+  if (!env.PREVIEW_DOMAIN || !env.CLOUDFLARE_API_TOKEN) return <p className="mt-4 text-sm opacity-80">{p.notSetUp}</p>;
+  const outdated = isOutdatedOnline(site);
+  return (
+    <div className="mt-4 grid gap-2 text-sm">
+      {online ? (
+        <p>
+          {p.online}{" "}
+          <a href={`${online}/?own`} target="_blank" className="font-medium underline underline-offset-4">
+            {online.replace("https://", "")}
+          </a>
+        </p>
+      ) : (
+        <p className="opacity-80">{p.explain}</p>
+      )}
+      {outdated && <p className="text-red-700 dark:text-red-300">{p.outdated}</p>}
+      <div className="flex flex-wrap gap-2">
+        {canPublish && (
+          <form action={publishAction}>
+            <input type="hidden" name="slug" value={site.slug} />
+            <SubmitButton label={online ? p.again : p.publish} pendingLabel={p.publishing} secondary={online !== undefined && !outdated} />
+          </form>
+        )}
+        {online && <TakeDownForm slug={site.slug} t={t} />}
+      </div>
+    </div>
   );
 }
 
@@ -288,12 +340,12 @@ function EditBox({ site, t }: { site: StoredSite; t: Dictionary }) {
 
 function Outreach({
   site,
-  previewUrl,
+  link,
   siteHasErrors,
   t,
 }: {
   site: StoredSite;
-  previewUrl: string;
+  link: string;
   siteHasErrors: boolean;
   t: Dictionary;
 }) {
@@ -319,12 +371,13 @@ function Outreach({
 
   const issues: OutreachIssue[] = checkOutreach(outreach.parts, outreachFacts(content, site.online));
   // In demo mode everything is fake and local anyway, so only mention it.
-  if (isLocalUrl(previewUrl)) issues.push({ code: "local_link", severity: live ? "error" : "warning", detail: "" });
+  if (isLocalUrl(link)) issues.push({ code: "local_link", severity: live ? "error" : "warning", detail: "" });
+  if (isOutdatedOnline(site)) issues.push({ code: "outdated_preview", severity: "error", detail: "" });
   if (live && site.mode === "mock") issues.push({ code: "demo_site", severity: "error", detail: "" });
   const blocked = siteHasErrors || issues.some((i) => i.severity === "error");
   const enabled = !blocked && site.reviewedAt !== undefined;
 
-  const messages = composeMessages(outreach.parts, content.lang as SiteLanguage, sender, previewUrl);
+  const messages = composeMessages(outreach.parts, content.lang as SiteLanguage, sender, link);
   const options = contactOptions(content);
   const step = nextStep(site.pipeline);
   // Only the message whose turn it is can be copied, opened and recorded (docs/SALES.md §2).

@@ -1,6 +1,7 @@
 /** Pipeline changes on stored sites. Every rule is checked here too, not only in the UI. */
 import { analysePhone } from "@/lib/classify";
 import { assertContactAllowed, mustGet, type CreateSiteDeps } from "@/lib/sitegen/create";
+import { isOutdatedOnline, takeDownBlocked, type PublishDeps } from "@/lib/sitegen/publish";
 import { fileSiteStore, isExpired, type StoredSite } from "@/lib/sitegen/store";
 import { doNotContactList, siteContactIds } from "./do-not-contact";
 import { CONTACT_CHANNELS, ContactKindSchema, isDue, nextStep, OUTCOMES, parseEuros, type Pipeline } from "./index";
@@ -24,6 +25,7 @@ export async function recordContact(slug: string, kind: string, channel: string,
     const step = nextStep(site.pipeline);
     if (step?.kind !== k || !isDue(step, now)) throw new Error("This contact isn't the next step");
     if (k !== "call" && (!site.reviewedAt || isExpired(site, now))) throw new Error("Review the site and messages first");
+    if (k !== "call" && site.mode === "live" && (!site.published || isOutdatedOnline(site))) throw new Error("Publish the preview first");
     return {
       ...site.pipeline,
       contacts: [...site.pipeline.contacts, { kind: k, channel: ch, at: now.toISOString(), promptVersion: site.outreach?.promptVersion }],
@@ -51,16 +53,18 @@ export async function updatePipeline(
 }
 
 /** Permanent. Blocks the business everywhere and takes its preview offline. */
-export async function blockSite(slug: string, reason: string, deps: CreateSiteDeps = {}): Promise<StoredSite> {
+export async function blockSite(slug: string, reason: string, deps: PublishDeps = {}): Promise<StoredSite> {
   const site = await mustGet(deps.store ?? fileSiteStore(), slug);
   await (deps.doNotContact ?? doNotContactList(site.mode)).add(siteContactIds(site), reason, deps.now);
+  await takeDownBlocked(deps);
   return site;
 }
 
 /** For someone who opts out without having a site here. */
-export async function blockContact(contact: string, reason: string, deps: CreateSiteDeps = {}): Promise<void> {
+export async function blockContact(contact: string, reason: string, deps: PublishDeps = {}): Promise<void> {
   const value = contact.trim();
   const phone = value.includes("@") ? undefined : analysePhone(value, "SI").e164;
   if (!value.includes("@") && !phone) throw new Error("Not a valid phone number or email");
   await (deps.doNotContact ?? doNotContactList()).add([phone ? { phone } : { email: value }], reason, deps.now);
+  await takeDownBlocked(deps);
 }

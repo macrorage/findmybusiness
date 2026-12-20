@@ -180,7 +180,7 @@ Generation:
 - Plain-language edits: "make it blue", "add a price list" → Claude edits the content JSON, not raw HTML.
 - **Link preview image (Open Graph, 1200×630):** a screenshot of the prospect's own new hero. When the link is pasted in Viber/WhatsApp, the prospect sees *their* site in the chat. This is the most important conversion detail.
 - **Contact form** (client sites): Cloudflare Pages Function → email to the business (via an email API). Spam protection: Cloudflare Turnstile. Consent text + a privacy link.
-- Preview URL: `https://<preview-domain>/<slug>`, on a **separate domain** from the product brand (if a link scanner flags the preview domain, the main brand isn't hurt). `noindex`, a small "demo prepared for <business>" note, expires after N days (default 30).
+- Preview URL: `https://<business-name>.<preview-domain>`, on a **separate domain** from the product brand (if a link scanner flags the preview domain, the main brand isn't hurt). `noindex`, a small "demo prepared for <business>" note, expires after N days (default 30).
 
 ### 5.6 Outreach writer
 - Generates a short message per prospect in their language, using the rules and examples in `docs/SALES.md`: one concrete detail (rating, review count, "only a Facebook page") plus the preview link.
@@ -361,7 +361,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=    # server only
 CLOUDFLARE_ACCOUNT_ID=
 CLOUDFLARE_API_TOKEN=
-PREVIEW_BASE_URL=             # separate preview domain
+PREVIEW_DOMAIN=               # separate preview domain, one subdomain per preview
 TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
 EMAIL_API_KEY=                # contact-form forwarding (e.g. Resend/Postmark)

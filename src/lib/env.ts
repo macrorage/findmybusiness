@@ -16,8 +16,9 @@ const EnvSchema = z.object({
   SENDER_PHONE: optional,
   SENDER_COMPANY: optional,
   SENDER_REG_NUMBER: optional,
-  /** Origin of the separate preview domain. Unset: previews use the app's own origin. */
-  PREVIEW_BASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().transform((u) => u.replace(/\/+$/, "")).optional()),
+  /** Separate domain for published previews, e.g. "example.com" → https://salon-ana.example.com */
+  PREVIEW_DOMAIN: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/).optional()),
+  CLOUDFLARE_API_TOKEN: optional,
   APP_LOCALE: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["sl", "en"]).default("sl")),
   MONTHLY_BUDGET_EUR: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().positive().default(50)),
 });

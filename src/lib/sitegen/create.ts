@@ -93,6 +93,7 @@ export async function createPreviewSite(input: GenerateSiteInput, deps: CreateSi
     online: onlineFrom(classifyProspect(input.prospect, getTrade(input.tradeId))),
     // Who was contacted, and when, must survive generating the site again.
     pipeline: existing?.pipeline ?? { contacts: [] },
+    published: existing?.published,
     // Generating again must not silently throw away edits: the old version stays one undo away.
     history: existing ? [...existing.history, existing.content].slice(-MAX_HISTORY) : [],
   };

@@ -33,6 +33,8 @@ export const StoredSiteSchema = z.object({
   outreach: z.object({ parts: OutreachPartsSchema, promptVersion: z.string() }).optional(),
   /** A human read the site and the messages. Cleared by every change; nothing is contacted without it (PRODUCT §5.7). */
   reviewedAt: z.iso.datetime().optional(),
+  /** Online at https://<name>.<PREVIEW_DOMAIN> since `at`. */
+  published: z.object({ name: z.string(), at: z.iso.datetime() }).optional(),
   pipeline: PipelineSchema.default({ contacts: [] }),
 });
 export type StoredSite = z.infer<typeof StoredSiteSchema>;

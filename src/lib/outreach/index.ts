@@ -149,7 +149,7 @@ export function contactOptions(c: SiteContent): ContactOption[] {
 
 // --- Checks ----------------------------------------------------------------
 
-export type OutreachIssueCode = "contact_in_text" | "invented_number" | "pressure" | "placeholder" | "gendered" | "local_link" | "demo_site";
+export type OutreachIssueCode = "contact_in_text" | "invented_number" | "pressure" | "placeholder" | "gendered" | "local_link" | "outdated_preview" | "demo_site";
 export interface OutreachIssue {
   code: OutreachIssueCode;
   severity: "error" | "warning";

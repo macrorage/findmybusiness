@@ -16,6 +16,7 @@ import {
   undoPreviewSite,
   writeSiteOutreach,
 } from "@/lib/sitegen/create";
+import { publishPreview, unpublishPreview } from "@/lib/sitegen/publish";
 
 /** Form action behind "Make site". The lead travels in the form, so a paid search isn't repeated. */
 export async function createSiteAction(formData: FormData): Promise<void> {
@@ -67,6 +68,14 @@ export async function addMediaAction(formData: FormData): Promise<void> {
 
 export async function removeMediaAction(formData: FormData): Promise<void> {
   await run(() => removeSiteMedia(String(formData.get("slug"))));
+}
+
+export async function publishAction(formData: FormData): Promise<void> {
+  await run(() => publishPreview(String(formData.get("slug"))));
+}
+
+export async function unpublishAction(formData: FormData): Promise<void> {
+  await run(() => unpublishPreview(String(formData.get("slug"))));
 }
 
 /** Do the work, then go to the site's card, or show the error on /sites. */
