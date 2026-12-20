@@ -72,6 +72,40 @@ section.band{padding-block:clamp(3.5rem,8vw,6rem)}
 .quotes{display:grid;gap:2rem;margin-top:2rem}
 .quotes blockquote{font-size:1.1875rem;line-height:1.5;text-wrap:pretty}
 .quotes figcaption{margin-top:.6rem;color:var(--muted);font-size:1rem}
+.stars{white-space:nowrap}
+.lead{display:grid;gap:1.75rem;margin-top:2rem}
+.lead blockquote{font:400 clamp(1.5rem,1.15rem + 1.7vw,2.25rem)/1.35 var(--heading),Georgia,serif;text-wrap:pretty}
+.lead figcaption{margin-top:1rem;color:var(--muted)}
+.score strong{display:block;font:400 clamp(4.5rem,3rem + 6vw,7.5rem)/.9 var(--heading),Georgia,serif;color:var(--brand);font-variant-numeric:lining-nums}
+.score span{display:block;margin-top:.75rem;color:var(--muted)}
+.lead+.quotes{margin-top:2.5rem;padding-top:2.5rem;border-top:1px solid var(--line)}
+.logo{display:block;height:2.75rem;width:auto;max-width:12rem;object-fit:contain}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.hero .shot{aspect-ratio:3/2}
+.shots{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem;margin-top:2rem}
+.shots img{display:block;width:100%;height:100%;aspect-ratio:4/3;object-fit:cover;border-radius:min(var(--radius),12px)}
+.shots img:first-child:nth-last-child(odd){grid-column:1/-1;aspect-ratio:16/9}
+.band-note{padding-block:1rem}
+.band-note .note{margin:0}
+.split2{display:grid;gap:2rem}
+.split2 h2+.note{margin-top:1rem}
+.book{display:grid;gap:1.75rem}
+.book fieldset{border:0;margin:0;padding:0;min-width:0}
+.book legend{padding:0;font-weight:600;margin-bottom:.6rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chips label{position:relative;display:block;cursor:pointer}
+.chips input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chips span{display:block;padding:.6rem 1.1rem;border:1px solid var(--muted);border-radius:var(--radius);background:var(--bg)}
+.chips label:hover span{border-color:var(--brand)}
+.chips input:checked+span{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.chips input:focus-visible+span{outline:3px solid var(--brand);outline-offset:3px}
+.book summary{list-style:none;cursor:pointer;background:var(--brand);color:var(--on-brand)}
+.book summary::-webkit-details-marker{display:none}
+.book summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.done{margin-top:1.25rem;max-width:34rem}
+.done .what{font-weight:600;font-size:1.1875rem}
+.pick>span{display:none}
+.pick+.pick::before{content:", "}
 .note{margin-top:2rem;color:var(--muted);font-size:.9375rem;max-width:38rem}
 .visit{display:grid;gap:3rem}
 .hours{width:100%;border-collapse:collapse;margin-top:1.5rem}
@@ -104,7 +138,14 @@ body.has-bar{padding-bottom:calc(4.1rem + env(safe-area-inset-bottom))}
 @media (min-width:48rem){
 .top nav{display:flex}
 .quotes{grid-template-columns:repeat(2,1fr);gap:2.5rem 3rem}
-.quotes.n1{grid-template-columns:1fr;max-width:44rem}
+.quotes.n1{grid-template-columns:1fr}
+.quotes.n1 figure{max-width:44rem}
+.lead.scored{grid-template-columns:1fr 2fr;gap:3rem}
+.split2{grid-template-columns:1fr 2fr;gap:3rem}
+.shots{grid-template-columns:repeat(4,1fr);gap:1rem}
+.shots img{grid-column:span 2}
+.shots img:first-child:nth-last-child(odd){grid-column:1/-1}
+.hero.photo .shot{position:absolute;inset:0 0 0 auto;width:44%;aspect-ratio:auto}
 .visit{grid-template-columns:1fr 1fr;gap:5rem}
 .bar{display:none}
 body.has-bar{padding-bottom:0}
@@ -170,6 +211,15 @@ h2{font-weight:500;letter-spacing:-.01em}
 @media (min-width:40rem){.services{grid-template-columns:1fr 1fr}}`,
 };
 
+const PHOTO_CSS = `
+.hero.photo .wrap{padding-bottom:clamp(2.5rem,7vw,5rem)}
+@media (min-width:48rem){
+.hero.photo .wrap{padding-right:calc(44% + 2.5rem);min-height:34rem;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;max-width:none;padding-left:max(clamp(1.25rem,4vw,2.5rem),calc((100vw - 70rem)/2 + 2.5rem))}
+.hero.photo h1{font-size:clamp(2.5rem,1rem + 3.4vw,4.25rem);max-width:none}
+.hero.photo .actions{justify-content:flex-start}
+.hero.photo .sign strong{font-size:clamp(2rem,.8rem + 3vw,3.5rem)}
+}`;
+
 export function siteCss(content: SiteContent, base: string): string {
   const { layout, palette, fonts } = resolveTheme(content);
   const unique = fonts.heading === fonts.body ? [fonts.body] : [fonts.heading, fonts.body];
@@ -178,5 +228,7 @@ export function siteCss(content: SiteContent, base: string): string {
     `:root{${vars(palette)};--heading:"${fonts.heading.family}";--body:"${fonts.body.family}"}`,
     BASE,
     LAYOUT_CSS[layout],
+    // Last: the text keeps to its half when a photo fills the other one.
+    content.gallery.length > 0 ? PHOTO_CSS : "",
   ].join("\n");
 }

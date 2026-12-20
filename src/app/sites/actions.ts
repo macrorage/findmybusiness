@@ -4,7 +4,18 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assertUnauthenticatedAllowed } from "@/lib/access";
 import { ProspectSchema } from "@/lib/prospect";
-import { createPreviewSite, editPreviewSite, setSiteReviewed, undoPreviewSite, writeSiteOutreach } from "@/lib/sitegen/create";
+import {
+  addSiteMedia,
+  createPreviewSite,
+  editPreviewSite,
+  hideSiteReview,
+  refreshSiteReviews,
+  removeSiteMedia,
+  setBookingDemo,
+  setSiteReviewed,
+  undoPreviewSite,
+  writeSiteOutreach,
+} from "@/lib/sitegen/create";
 
 /** Form action behind "Make site". The lead travels in the form, so a paid search isn't repeated. */
 export async function createSiteAction(formData: FormData): Promise<void> {
@@ -28,6 +39,34 @@ export async function writeOutreachAction(formData: FormData): Promise<void> {
 
 export async function setReviewedAction(formData: FormData): Promise<void> {
   await run(() => setSiteReviewed(String(formData.get("slug")), formData.get("reviewed") === "1"));
+}
+
+export async function refreshReviewsAction(formData: FormData): Promise<void> {
+  await run(() => refreshSiteReviews(String(formData.get("slug"))));
+}
+
+export async function hideReviewAction(formData: FormData): Promise<void> {
+  await run(() => hideSiteReview(String(formData.get("slug")), Number(formData.get("index"))));
+}
+
+export async function setBookingDemoAction(formData: FormData): Promise<void> {
+  await run(() => setBookingDemo(String(formData.get("slug")), formData.get("on") === "1"));
+}
+
+export async function addMediaAction(formData: FormData): Promise<void> {
+  await run(async () => {
+    if (formData.get("allowed") !== "on") throw new Error("Confirm that you may use the images");
+    // An empty file input arrives as a file with no bytes.
+    const files = async (name: string) =>
+      Promise.all(formData.getAll(name).flatMap((f) => (f instanceof File && f.size > 0 ? [f.arrayBuffer().then((b) => Buffer.from(b))] : [])));
+    const [photos, logos] = await Promise.all([files("photos"), files("logo")]);
+    const source = formData.get("source") === "stock" ? "stock" : "client";
+    return addSiteMedia(String(formData.get("slug")), { photos, source, logo: logos[0] });
+  });
+}
+
+export async function removeMediaAction(formData: FormData): Promise<void> {
+  await run(() => removeSiteMedia(String(formData.get("slug"))));
 }
 
 /** Do the work, then go to the site's card, or show the error on /sites. */

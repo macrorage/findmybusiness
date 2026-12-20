@@ -19,6 +19,13 @@ export interface SiteStrings {
   /** {rating} {count} {reviewsWord} */
   ratingLine: string;
   reviewsWord: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+  /** Next to the large rating number. {count} {reviewsWord} */
+  ratingOn: string;
+  photos: string;
+  /** {name} {n} */
+  photoAlt: string;
+  stockNote: string;
+  booking: Record<"title" | "nav" | "note" | "service" | "day" | "time" | "submit" | "done", string>;
   reviewsNote: string;
   /** {rating} */
   starsLabel: string;
@@ -56,6 +63,20 @@ const sl: SiteStrings = {
   reviews: "Mnenja strank",
   ratingLine: "{rating} na Googlu, {count} {reviewsWord}",
   reviewsWord: { one: "mnenje", two: "mnenji", few: "mnenja", other: "mnenj" },
+  ratingOn: "na Googlu, {count} {reviewsWord}",
+  photos: "Fotografije",
+  photoAlt: "{name}, fotografija {n}",
+  stockNote: "Fotografije so za primer in ne prikazujejo tega podjetja.",
+  booking: {
+    title: "Naročite se na termin",
+    nav: "Termin",
+    note: "Prikaz spletnega naročanja. Ta obrazec ne rezervira termina.",
+    service: "Storitev",
+    day: "Dan",
+    time: "Ura",
+    submit: "Rezerviraj termin",
+    done: "Tako bi stranka videla potrditev, vi pa bi dobili obvestilo. To je le prikaz, termin ni rezerviran.",
+  },
   reviewsNote: "Izbor mnenj z oceno 4 ali 5, objavljenih na Googlu. Povprečje zgoraj vključuje vsa mnenja.",
   starsLabel: "Ocena {rating} od 5",
   hours: "Delovni čas",
@@ -96,6 +117,20 @@ const hr: SiteStrings = {
   reviews: "Recenzije",
   ratingLine: "{rating} na Googleu, {count} {reviewsWord}",
   reviewsWord: { one: "recenzija", few: "recenzije", other: "recenzija" },
+  ratingOn: "na Googleu, {count} {reviewsWord}",
+  photos: "Fotografije",
+  photoAlt: "{name}, fotografija {n}",
+  stockNote: "Fotografije su primjer i ne prikazuju ovu tvrtku.",
+  booking: {
+    title: "Rezervirajte termin",
+    nav: "Termin",
+    note: "Prikaz online rezervacije. Ovaj obrazac ne rezervira termin.",
+    service: "Usluga",
+    day: "Dan",
+    time: "Vrijeme",
+    submit: "Rezerviraj termin",
+    done: "Ovako bi klijent vidio potvrdu, a vi biste dobili obavijest. Ovo je samo prikaz, termin nije rezerviran.",
+  },
   reviewsNote: "Izbor recenzija s ocjenom 4 ili 5 objavljenih na Googleu. Prosjek iznad uključuje sve recenzije.",
   starsLabel: "Ocjena {rating} od 5",
   hours: "Radno vrijeme",
@@ -136,6 +171,20 @@ const en: SiteStrings = {
   reviews: "Reviews",
   ratingLine: "{rating} on Google, {count} {reviewsWord}",
   reviewsWord: { one: "review", other: "reviews" },
+  ratingOn: "on Google, {count} {reviewsWord}",
+  photos: "Photos",
+  photoAlt: "{name}, photo {n}",
+  stockNote: "These photos are examples and don't show this business.",
+  booking: {
+    title: "Book an appointment",
+    nav: "Booking",
+    note: "An example of online booking. This form doesn't book anything.",
+    service: "Service",
+    day: "Day",
+    time: "Time",
+    submit: "Book the appointment",
+    done: "This is where the client would see a confirmation and you would get a notification. It's only an example; nothing is booked.",
+  },
   reviewsNote: "A selection of reviews rated 4 or 5 on Google. The average above includes all reviews.",
   starsLabel: "Rated {rating} out of 5",
   hours: "Opening hours",

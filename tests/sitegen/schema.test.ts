@@ -42,9 +42,10 @@ const content: SiteContent = {
   reviews: [{ author: "Maja K.", rating: 5, text: "Odlična izkušnja!", source: "google" }],
   gallery: [
     {
-      src: "https://images.example.com/salon.jpg",
-      alt: "Notranjost frizerskega salona",
-      license: { source: "unsplash" },
+      src: "0123456789abcdef.webp",
+      width: 1600,
+      height: 1200,
+      source: "client",
     },
   ],
   contact: { formEnabled: false, channels: ["call", "viber"], showMap: true },

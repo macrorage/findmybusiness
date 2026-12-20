@@ -8,7 +8,7 @@
 ---
 
 ## ▶ In progress
-_**Live test.** Search, site and messages all work with real data (mode `live`, local `.env`). One real lead's site is in `.data/` waiting for the owner's opinion; **nothing is sent**. Next: (1) owner's feedback on that site, (2) public preview address (👤 H4: domain + Cloudflare), without it live messages stay blocked, (3) first live website check with Gemini on a `needs_check` lead + the "check website" button (#12), (4) Supabase, login, budget cap._
+_**Live test.** Search, site and messages all work with real data (mode `live`, local `.env`). One real lead's site is in `.data/` waiting for the owner's opinion; **nothing is sent**. Next: (1) owner's opinion on the second version (reviews first, booking example, photo upload), (2) public preview address (👤 H4: domain + Cloudflare), without it live messages stay blocked, (3) first live website check with Gemini on a `needs_check` lead + the "check website" button (#12), (4) Supabase, login, budget cap._
 
 ---
 
@@ -140,9 +140,19 @@ _**Live test.** Search, site and messages all work with real data (mode `live`, 
 | 2026-12-20 | Local data folder can be moved with `SPLETKO_DATA_DIR` (tests always do) | Tests and trial runs never touch real data | claude |
 | 2026-12-20 | Messages: first person, present tense, no gendered past forms (`gendered` warning in `checkOutreach`); greetings end with "!" | First live output was impersonal, and "sam vidio" guesses the sender's gender | claude |
 | 2026-12-20 | DataForSEO strategy confirmed live (trade word + city, country, English): 100 results, $0.002, right city and categories. Names come from `original_title` when Google translated them | Keeps categories matchable and the owner's real business name | claude |
+| 2026-12-20 | Google reviews come right after the hero: 4–5 stars, quoted whole in the original language, author as "Ana T."; local language first; `src/lib/reviews/` (30 reviews, 16 s, $0.0045) | Strongest argument for a local service; GDPR minimisation | claude |
+| 2026-12-20 | Booking is a labelled, CSS-only example in previews; `renderSite` never outputs it in production mode | Shows the upsell without misleading real customers | claude |
+| 2026-12-20 | Photos and logo are uploaded by the human with a permission tick; never taken from Google. Re-encoded with sharp; stock photos get a note on the page | PRODUCT §5.5, copyright | claude |
+
 ---
 
 ## 📓 Session log (newest first, keep the last 10)
+
+### 2026-12-20 · claude · Reviews, booking example, photos and logo
+- Did: `src/lib/reviews/`, reviews-first layout, booking example (`bookingDemo`), `src/lib/sitegen/media.ts`, controls on `/sites` (reviews, booking, upload), photo hero and gallery in all 4 layouts.
+- Verified: `pnpm check`; browser tests on all golden sites at 360/800/1280 px with and without photos; reviews, booking, upload and undo used in the app.
+- Not done: real booking system (Phase 4: pick a provider or build one), logo tried only with a placeholder.
+- Next tool should: see "In progress".
 
 ### 2026-12-20 · claude · First live search and real lead
 - Did: live search (frizer, Maribor): 98 leads, 53 without a website. Fixed translated names and listings dropped because of 24:00 hours. One real site + messages ($0.06), kept local.
@@ -202,13 +212,3 @@ _**Live test.** Search, site and messages all work with real data (mode `live`, 
 - Did: `src/lib/checker/` (html.ts checks + rule score, url-guard.ts, index.ts checkWebsite + takeScreenshot), first prompt file `src/prompts/outdated_vision.md`, Playwright + Chromium installed. 11 new tests + 1 opt-in browser test.
 - Verified: `pnpm check` passes (92 tests); browser smoke test passed (real screenshot of example.com).
 - Next tool should: start #12.
-
-### 2026-11-26 · claude · Maps client, classifier, lead score (Next up #8–#10)
-- Did: `src/lib/maps/` (DataForSEO request + lenient parsing, cost estimate, demo source), `src/lib/classify/` (closed/chain/social/own-site rules, phone type + channels), `src/lib/score/` (points + breakdown). Fixed fake landline numbers in the golden set (some were really mobile prefixes). 27 new tests.
-- Verified: `pnpm check` passes (82 tests). No live DataForSEO call (H1).
-- Next tool should: start #11.
-
-### 2026-11-26 · claude · Golden set (Next up #7)
-- Did: `src/lib/prospect.ts` (normalized listing), `tests/golden/` (10 invented businesses, README, loader, 4 tests).
-- Verified: `pnpm check` passes (55 tests).
-- Next tool should: start #8.

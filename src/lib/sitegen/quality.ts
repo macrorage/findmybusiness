@@ -59,7 +59,7 @@ function linkWorks(href: string, page: string, bundle: SiteBundle, basePath: str
   return path === "" || bundle.has(path) || bundle.has(`${path}.html`);
 }
 
-export type GoLiveItem = "services" | "legal_details" | "confirm_chat" | "opening_hours" | "email" | "street" | "photos";
+export type GoLiveItem = "services" | "legal_details" | "confirm_chat" | "opening_hours" | "email" | "street" | "photos" | "booking";
 
 /** What to ask the client for before the site goes on their own domain. */
 export function goLiveChecklist(c: SiteContent): GoLiveItem[] {
@@ -70,6 +70,7 @@ export function goLiveChecklist(c: SiteContent): GoLiveItem[] {
   if (c.business.hours.length === 0) items.push("opening_hours");
   if (!c.business.email && !c.legal.email) items.push("email");
   if (!c.business.address.street) items.push("street");
-  if (c.gallery.length === 0) items.push("photos");
+  if (!c.gallery.some((g) => g.source === "client")) items.push("photos");
+  if (c.bookingDemo) items.push("booking");
   return items;
 }

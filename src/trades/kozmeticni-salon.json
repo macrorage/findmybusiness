@@ -12,5 +12,6 @@
   },
   "primaryCta": "call",
   "imageQueries": ["beauty salon interior", "manicure close up"],
+  "booking": true,
   "valueTier": "medium"
 }

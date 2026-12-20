@@ -8,7 +8,7 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { fmt } from "@/i18n";
 import { getTrade } from "@/lib/trades";
 import { html, raw, type SafeHtml } from "./html";
-import type { CtaKind, SiteContent } from "./schema";
+import type { CtaKind, GalleryImage, SiteContent } from "./schema";
 import { siteStrings, type SiteStrings } from "./strings";
 import { fontFileName, siteCss, subsetsFor } from "./styles";
 import { resolveTheme, type Layout } from "./themes";
@@ -31,6 +31,8 @@ export interface RenderOptions {
   author?: string;
   /** Set when og.png exists next to the site. */
   hasOgImage?: boolean;
+  /** Photo and logo files by name. Only needed when the bundle must be complete (OG image, deploy). */
+  media?: ReadonlyMap<string, Buffer>;
 }
 
 const HTML = "text/html; charset=utf-8";
@@ -53,6 +55,7 @@ export function renderSite(content: SiteContent, options: RenderOptions): SiteBu
   files.set(`${ctx.t.legalSlug}.html`, { contentType: HTML, body: legalPage(ctx) });
   files.set(`${ctx.t.privacySlug}.html`, { contentType: HTML, body: privacyPage(ctx) });
   files.set("favicon.svg", { contentType: "image/svg+xml", body: favicon(ctx) });
+  for (const [name, body] of options.media ?? []) files.set(`media/${name}`, { contentType: "image/webp", body });
   for (const font of new Set([fonts.heading, fonts.body])) {
     for (const subset of subsetsFor(content.lang)) {
       const name = fontFileName(font, subset);
@@ -82,9 +85,9 @@ function homePage(ctx: Ctx): string {
     path: "",
     head: html`<script type="application/ld+json">${raw(jsonLd(ctx))}</script>`,
     bodyClass: "has-bar",
-    main: html`${hero(ctx)}${services(ctx)}${prices(ctx)}${about(ctx)}${reviews(ctx)}${visit(ctx)}`,
+    main: html`${hero(ctx)}${reviews(ctx)}${services(ctx)}${prices(ctx)}${alternate([showsBooking(ctx) && booking(ctx), gallery(ctx), about(ctx), visit(ctx)])}`,
     after: html`<div class="bar">${actionLinks(ctx).slice(0, 2).map((a, i) => button(a, i > 0))}</div>`,
-    nav: html`<nav aria-label="${c.business.name}"><a href="#storitve">${servicesTitle(ctx)}</a>${!!c.priceList?.length && html`<a href="#cenik">${t.prices}</a>`}${c.reviews.length > 0 && html`<a href="#mnenja">${t.reviews}</a>`}<a href="#kontakt">${t.contact}</a></nav>`,
+    nav: html`<nav aria-label="${c.business.name}">${c.reviews.length > 0 && html`<a href="#mnenja">${t.reviews}</a>`}<a href="#storitve">${servicesTitle(ctx)}</a>${!!c.priceList?.length && html`<a href="#cenik">${t.prices}</a>`}${showsBooking(ctx) && html`<a href="#termin">${t.booking.nav}</a>`}<a href="#kontakt">${t.contact}</a></nav>`,
   });
 }
 
@@ -167,7 +170,7 @@ ${p.head}
 <body class="${p.bodyClass ?? ""}">
 <a class="skip" href="#vsebina">${t.skipToContent}</a>
 ${o.mode === "preview" && html`<aside class="demo"><div class="wrap">${fmt(t.demoNote, { name: c.business.name })}${o.author && html` ${fmt(t.demoAuthor, { author: o.author })}`}</div></aside>`}
-<header class="top"><div class="wrap"><a class="name" href="${homeHref(ctx)}">${c.business.name}</a>${p.nav}</div></header>
+<header class="top"><div class="wrap"><a class="name" href="${homeHref(ctx)}">${c.logo ? html`<img class="logo" src="${base}/media/${c.logo.src}" width="${c.logo.width}" height="${c.logo.height}" alt="${c.business.name}">` : c.business.name}</a>${p.nav}</div></header>
 <main id="vsebina">${p.main}</main>
 <footer><div class="wrap"><p>${c.legal.companyName}</p><ul><li><a href="${base}/${t.legalSlug}">${t.legalTitle}</a></li><li><a href="${base}/${t.privacySlug}">${t.privacyTitle}</a></li></ul></div></footer>
 ${p.after}
@@ -185,11 +188,7 @@ function hero(ctx: Ctx): SafeHtml {
   const ratingValue = c.business.rating && number(t, c.business.rating.value);
   const rating =
     c.business.rating &&
-    html`<p class="rating"><span class="star" aria-hidden="true">★</span>${fmt(t.ratingLine, {
-      rating: ratingValue!,
-      count: c.business.rating.count.toLocaleString(t.intl),
-      reviewsWord: t.reviewsWord[new Intl.PluralRules(t.intl).select(c.business.rating.count)] ?? t.reviewsWord.other,
-    })}</p>`;
+    html`<p class="rating"><span class="star" aria-hidden="true">★</span>${fmt(t.ratingLine, { rating: ratingValue!, ...reviewCount(ctx) })}</p>`;
   const text = html`${c.copy.hero.eyebrow && html`<p class="eyebrow">${c.copy.hero.eyebrow}</p>`}<h1>${c.copy.hero.headline}</h1><p class="sub">${c.copy.hero.subline}</p>`;
 
   // Trades: the phone number itself is the button.
@@ -198,7 +197,79 @@ function hero(ctx: Ctx): SafeHtml {
       ? html`<a class="sign" href="${primary.href}"><span>${c.copy.hero.ctaLabel}</span><strong>${displayPhone(c.business.phone)}</strong></a>${rest.length > 0 && html`<div class="actions">${rest.map((a) => button(a, true))}</div>`}`
       : html`<div class="actions">${button({ ...primary, label: c.copy.hero.ctaLabel }, false)}${rest.map((a) => button(a, true))}</div>`;
 
-  return html`<div class="hero">${layout === "beauty" && strands()}${layout === "lodging" && ridges()}<div class="wrap">${text}${actions}${rating}</div></div>${layout === "food" && html`<div class="cloth" aria-hidden="true"></div>`}`;
+  const photo = c.gallery[0];
+  const art = photo ? html`<div class="shot">${image(ctx, photo, 0, true)}</div>` : html`${layout === "beauty" && strands()}${layout === "lodging" && ridges()}`;
+  return html`<div class="hero${photo && " photo"}">${art}<div class="wrap">${text}${actions}${rating}</div></div>${layout === "food" && html`<div class="cloth" aria-hidden="true"></div>`}`;
+}
+
+function reviewCount({ c, t }: Ctx) {
+  const count = c.business.rating!.count;
+  return { count: count.toLocaleString(t.intl), reviewsWord: t.reviewsWord[new Intl.PluralRules(t.intl).select(count)] ?? t.reviewsWord.other };
+}
+
+/** Tint every other section, starting with a tinted one (services before them are plain). */
+function alternate(sections: (((tint: string) => SafeHtml) | false | undefined)[]): SafeHtml {
+  const shown = sections.filter((s) => !!s);
+  return html`${shown.map((section, i) => section(i % 2 === 0 ? " tint" : ""))}`;
+}
+
+function image({ c, t, base }: Ctx, g: GalleryImage, i: number, eager = false): SafeHtml {
+  return html`<img src="${base}/media/${g.src}" width="${g.width}" height="${g.height}" alt="${fmt(t.photoAlt, { name: c.business.name, n: i + 1 })}"${!eager && raw(' loading="lazy"')}>`;
+}
+
+function gallery(ctx: Ctx) {
+  const { c, t } = ctx;
+  const rest = c.gallery.slice(1);
+  const stock = c.gallery.some((g) => g.source === "stock") && html`<p class="note">${t.stockNote}</p>`;
+  if (rest.length === 0) return stock ? (tint: string) => html`<div class="band-note${tint}"><div class="wrap">${stock}</div></div>` : undefined;
+  return (tint: string) =>
+    html`<section class="band${tint}" id="fotografije"><div class="wrap"><h2>${t.photos}</h2><div class="shots">${rest.map((g, i) => image(ctx, g, i + 1))}</div>${stock}</div></section>`;
+}
+
+// --- Booking example -------------------------------------------------------
+
+/** Never on a live site: a form that books nothing would mislead real customers. */
+const showsBooking = ({ c, o }: Ctx) => o.mode === "preview" && c.bookingDemo === true;
+
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+
+/** Open days and start times that fit all of them, so every combination on offer makes sense. */
+export function bookingSlots(hours: SiteContent["business"]["hours"]): { days: (typeof DAYS)[number][]; times: string[] } {
+  const startsOn = (day: string) =>
+    Array.from({ length: 24 }, (_, h) => h * 60).filter((m) => hours.some((x) => x.day === day && minutes(x.opens) <= m && m + 60 <= minutes(x.closes)));
+  let times: number[] = [];
+  const days: (typeof DAYS)[number][] = [];
+  for (const day of DAYS) {
+    const starts = startsOn(day);
+    const common = days.length === 0 ? starts : times.filter((m) => starts.includes(m));
+    if (common.length < Math.min(3, starts.length) || common.length === 0) continue;
+    times = common;
+    days.push(day);
+  }
+  if (days.length === 0) return { days: ["mon", "tue", "wed", "thu", "fri"], times: ["09:00", "11:00", "13:00", "15:00"] };
+  const step = Math.max(1, Math.ceil(times.length / 6));
+  return { days, times: times.filter((_, i) => i % step === 0).map((m) => `${String(m / 60).padStart(2, "0")}:00`) };
+}
+
+/** Works without JavaScript: radio buttons, and CSS that repeats the choice in the confirmation. */
+function booking({ c, t }: Ctx) {
+  const b = t.booking;
+  const { days, times } = bookingSlots(c.business.hours);
+  const groups = [
+    { key: "s", legend: b.service, options: c.copy.services.slice(0, 6).map((s) => s.name) },
+    { key: "d", legend: b.day, options: days.map((d) => t.days[d]) },
+    { key: "t", legend: b.time, options: times },
+  ];
+  const css = groups.flatMap((g) => g.options.map((_, i) => `.book:has(#${g.key}${i}:checked) .${g.key}${i}`)).join(",");
+  const fields = groups.map(
+    (g) =>
+      html`<fieldset><legend>${g.legend}</legend><div class="chips">${g.options.map(
+        (label, i) => html`<label><input type="radio" name="${g.key}" id="${g.key}${i}"${i === 0 && raw(" checked")}><span>${label}</span></label>`,
+      )}</div></fieldset>`,
+  );
+  const chosen = groups.map((g) => html`<span class="pick">${g.options.map((label, i) => html`<span class="${g.key}${i}">${label}</span>`)}</span>`);
+  return (tint: string) =>
+    html`<section class="band${tint}" id="termin"><style>${raw(css)}{display:inline}</style><div class="wrap split2"><div><h2>${b.title}</h2><p class="note">${b.note}</p></div><div class="book">${fields}<details><summary class="btn">${b.submit}</summary><div class="done"><p class="what">${chosen}</p><p>${b.done}</p></div></details></div></div></section>`;
 }
 
 /** "Services" reads wrong for a restaurant or apartments. */
@@ -220,25 +291,30 @@ function prices({ c, t, layout }: Ctx): SafeHtml | undefined {
   )}</tbody></table></div></section>`;
 }
 
-function about({ c }: Ctx): SafeHtml {
+function about({ c }: Ctx) {
   const paragraphs = c.copy.about.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  return html`<section class="band tint"><div class="wrap prose"><h2>${c.copy.about.heading}</h2>${paragraphs.map((p) => html`<p>${p}</p>`)}</div></section>`;
+  return (tint: string) => html`<section class="band${tint}"><div class="wrap prose"><h2>${c.copy.about.heading}</h2>${paragraphs.map((p) => html`<p>${p}</p>`)}</div></section>`;
 }
 
-function reviews({ c, t }: Ctx): SafeHtml | undefined {
+/** Right after the hero: for a local service, what customers say is the strongest argument. */
+function reviews(ctx: Ctx): SafeHtml | undefined {
+  const { c, t } = ctx;
   if (c.reviews.length === 0) return undefined;
-  return html`<section class="band" id="mnenja"><div class="wrap"><h2>${t.reviews}</h2><div class="quotes n${c.reviews.length}">${c.reviews.map(
-    (r) =>
-      html`<figure><blockquote>${r.text}</blockquote><figcaption>${r.author}, Google <span role="img" aria-label="${fmt(t.starsLabel, { rating: r.rating })}">${"★".repeat(r.rating)}</span></figcaption></figure>`,
-  )}</div><p class="note">${t.reviewsNote}</p></div></section>`;
+  const quote = (r: SiteContent["reviews"][number]) =>
+    html`<figure><blockquote${r.lang && html` lang="${r.lang}"`}>${r.text}</blockquote><figcaption>${r.author}, Google${r.date && `, ${r.date.slice(0, 4)}`} <span class="stars" role="img" aria-label="${fmt(t.starsLabel, { rating: r.rating })}">${"★".repeat(r.rating)}</span></figcaption></figure>`;
+  const [first, ...rest] = c.reviews;
+  const score =
+    c.business.rating &&
+    html`<p class="score"><strong>${number(t, c.business.rating.value)}</strong><span>${fmt(t.ratingOn, reviewCount(ctx))}</span></p>`;
+  return html`<section class="band tint" id="mnenja"><div class="wrap"><h2>${t.reviews}</h2><div class="lead${score && " scored"}">${score}${quote(first!)}</div>${rest.length > 0 && html`<div class="quotes n${rest.length}">${rest.map(quote)}</div>`}<p class="note">${t.reviewsNote}</p></div></section>`;
 }
 
-function visit(ctx: Ctx): SafeHtml {
+function visit(ctx: Ctx) {
   const { c, t } = ctx;
   const { address } = c.business;
   const lines = [address.street, [address.postalCode, address.city].filter(Boolean).join(" ")].filter(Boolean);
   const phone = displayPhone(c.business.phone);
-  return html`<section class="band${c.reviews.length > 0 && " tint"}" id="kontakt"><div class="wrap visit"><div><h2>${t.contact}</h2><dl class="facts"><div><dt>${t.address}</dt><dd>${lines.join(", ")}</dd></div>${
+  return (tint: string) => html`<section class="band${tint}" id="kontakt"><div class="wrap visit"><div><h2>${t.contact}</h2><dl class="facts"><div><dt>${t.address}</dt><dd>${lines.join(", ")}</dd></div>${
     phone && html`<div><dt>${t.phone}</dt><dd><a href="tel:${c.business.phone}">${phone}</a></dd></div>`
   }${c.business.email && html`<div><dt>${t.email}</dt><dd><a href="mailto:${c.business.email}">${c.business.email}</a></dd></div>`}</dl><div class="reach">${actionLinks(ctx).map((a, i) => button(a, i > 0))}${
     c.contact.showMap && html`<a class="btn alt" href="${directionsUrl(c)}" rel="noopener">${t.directions}</a>`

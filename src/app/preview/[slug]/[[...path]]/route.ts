@@ -31,6 +31,12 @@ export async function GET(request: Request, ctx: RouteContext<"/preview/[slug]/[
   }
 
   const key = path.join("/");
+  if (path.length === 2 && path[0] === "media") {
+    const data = await store.getMedia(slug, path[1]!);
+    return data
+      ? new Response(new Uint8Array(data), { headers: { ...HEADERS, "Content-Type": "image/webp" } })
+      : new Response("Not found", { status: 404, headers: HEADERS });
+  }
   if (key === "og.png") {
     const image = await store.getOgImage(slug);
     return image

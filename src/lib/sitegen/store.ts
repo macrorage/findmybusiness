@@ -11,7 +11,7 @@ import { dataPath, isMissingFile as missing } from "@/lib/data-dir";
 import { PipelineSchema } from "@/lib/pipeline";
 import { DEVICES, type PreviewView } from "@/lib/pipeline/views";
 import { EditReportSchema } from "./edit";
-import { SiteContentSchema } from "./schema";
+import { MEDIA_NAME, SiteContentSchema } from "./schema";
 
 export const StoredSiteSchema = z.object({
   slug: z.string(),
@@ -43,6 +43,9 @@ export interface SiteStore {
   list(): Promise<StoredSite[]>;
   save(site: StoredSite, ogImage?: Buffer): Promise<void>;
   getOgImage(slug: string): Promise<Buffer | undefined>;
+  /** Photos and logos. Never deleted on edits: earlier versions (undo) still use them. */
+  saveMedia(slug: string, name: string, data: Buffer): Promise<void>;
+  getMedia(slug: string, name: string): Promise<Buffer | undefined>;
   addView(slug: string, view: PreviewView): Promise<void>;
   getViews(slug: string): Promise<PreviewView[]>;
 }
@@ -115,6 +118,16 @@ export function fileSiteStore(dir = dataPath("sites")): SiteStore {
     },
     async getOgImage(slug) {
       return SLUG.test(slug) ? read(path(slug, "png")) : undefined;
+    },
+    async saveMedia(slug, name, data) {
+      if (!SLUG.test(slug) || !MEDIA_NAME.test(name)) throw new Error("Invalid media name");
+      const folder = join(/* turbopackIgnore: true */ dir, `${slug}.media`);
+      await mkdir(folder, { recursive: true });
+      await writeFile(join(/* turbopackIgnore: true */ folder, name), data);
+    },
+    async getMedia(slug, name) {
+      if (!SLUG.test(slug) || !MEDIA_NAME.test(name)) return undefined;
+      return read(join(/* turbopackIgnore: true */ dir, `${slug}.media`, name));
     },
     // Own file, one line per view: a visitor must never overwrite what you're editing.
     async addView(slug, view) {

@@ -23,7 +23,14 @@ import type { SiteLanguage } from "@/lib/sitegen/strings";
 import { fileSiteStore, isExpired, type StoredSite } from "@/lib/sitegen/store";
 
 import { BlockForm, ContactLog, nextStepText, RecordForm } from "../pipeline/contact-forms";
-import { editSiteAction, setReviewedAction, undoSiteAction, writeOutreachAction } from "./actions";
+import {
+  addMediaAction,
+  editSiteAction,
+  hideReviewAction,
+  refreshReviewsAction,
+  removeMediaAction,
+  setBookingDemoAction,
+  setReviewedAction, undoSiteAction, writeOutreachAction } from "./actions";
 import { MessageBox } from "./outreach-box";
 import { SubmitButton } from "./submit-button";
 
@@ -121,6 +128,7 @@ function SiteCard({ site, origin, blocked, t }: { site: StoredSite; origin: stri
         )}
         {site.mode === "mock" && <p className="mt-3 text-sm opacity-80">{t.sites.mockNotice}</p>}
         <EditBox site={site} t={t} />
+        <Extras site={site} t={t} />
         {issues.length > 0 && (
           <>
             <h3 className="mt-4 text-sm font-semibold">{t.sites.issuesTitle}</h3>
@@ -151,6 +159,85 @@ function SiteCard({ site, origin, blocked, t }: { site: StoredSite; origin: stri
         </div>
       </div>
     </li>
+  );
+}
+
+/** Reviews, booking example, photos and logo. */
+function Extras({ site, t }: { site: StoredSite; t: Dictionary }) {
+  const x = t.sites.extras;
+  const { content } = site;
+  const slug = <input type="hidden" name="slug" value={site.slug} />;
+  const hasMedia = content.gallery.length > 0 || content.logo !== undefined;
+  return (
+    <div className="mt-5 grid max-w-2xl gap-3 text-sm">
+      <div className="flex flex-wrap gap-2">
+        {site.mode === "live" && (
+          <form action={refreshReviewsAction}>
+            {slug}
+            <SubmitButton label={content.reviews.length > 0 ? x.refreshReviews : x.addReviews} pendingLabel={x.gettingReviews} secondary />
+          </form>
+        )}
+        {/* "Book an appointment" doesn't fit a restaurant or apartments. */}
+        {(content.template === "beauty" || content.template === "trades") && <form action={setBookingDemoAction}>
+          {slug}
+          <input type="hidden" name="on" value={content.bookingDemo ? "0" : "1"} />
+          <SubmitButton label={content.bookingDemo ? x.hideBooking : x.showBooking} pendingLabel={t.outreach.saving} secondary />
+        </form>}
+      </div>
+      {content.reviews.length > 0 && (
+        <details>
+          <summary className="cursor-pointer font-medium">{fmt(x.reviews, { count: content.reviews.length })}</summary>
+          <ul className="mt-3 grid gap-3">
+            {content.reviews.map((r, i) => (
+              <li key={`${r.author}-${r.text}`} className="flex items-start justify-between gap-4">
+                <span>
+                  {r.text} <span className="opacity-70">({r.author})</span>
+                </span>
+                <form action={hideReviewAction}>
+                  {slug}
+                  <input type="hidden" name="index" value={i} />
+                  <SubmitButton label={x.hideReview} pendingLabel={t.outreach.saving} secondary />
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <details>
+        <summary className="cursor-pointer font-medium">{fmt(x.media, { count: content.gallery.length })}</summary>
+        <form key={site.updatedAt} action={addMediaAction} className="mt-3 grid gap-3">
+          {slug}
+          <label className="grid gap-1">
+            {x.photos}
+            <input type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp" />
+          </label>
+          <label className="grid gap-1">
+            {x.source}
+            <select name="source" className="rounded-md border bg-transparent px-2 py-1.5">
+              <option value="client">{x.sourceClient}</option>
+              <option value="stock">{x.sourceStock}</option>
+            </select>
+          </label>
+          <label className="grid gap-1">
+            {x.logo}
+            <input type="file" name="logo" accept="image/jpeg,image/png,image/webp,image/svg+xml" />
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="allowed" required className="mt-1" />
+            {x.allowed}
+          </label>
+          <div>
+            <SubmitButton label={x.upload} pendingLabel={x.uploading} />
+          </div>
+        </form>
+        {hasMedia && (
+          <form action={removeMediaAction} className="mt-3">
+            {slug}
+            <SubmitButton label={x.remove} pendingLabel={t.outreach.saving} secondary />
+          </form>
+        )}
+      </details>
+    </div>
   );
 }
 

@@ -107,16 +107,21 @@ export const ReviewSchema = z.object({
   text: z.string().min(1).max(400),
   source: z.literal("google"),
   date: z.iso.date().optional(),
+  /** Set when the review isn't in the site's language. Reviews are quoted as written, never translated. */
+  lang: z.string().max(10).optional(),
 });
 
+/** A file in the site's own media/ folder, always re-encoded by us (media.ts). */
+export const MEDIA_NAME = /^[a-z0-9]{8,40}\.webp$/;
+const MediaFile = { src: z.string().regex(MEDIA_NAME), width: z.number().int().positive(), height: z.number().int().positive() };
+
 export const GalleryImageSchema = z.object({
-  src: z.url(),
-  alt: z.string().min(5).max(140),
-  license: z.object({
-    source: z.enum(["unsplash", "pexels", "ai_generated", "client"]),
-    url: z.url().optional(),
-  }),
+  ...MediaFile,
+  /** client = the business gave them or allowed their use; stock = free-licence photos as an example. */
+  source: z.enum(["client", "stock"]),
 });
+export type GalleryImage = z.infer<typeof GalleryImageSchema>;
+export const MAX_PHOTOS = 8;
 
 /** Prices come only from the human (site edits), never from the generator. */
 export const PriceListSchema = z
@@ -136,7 +141,11 @@ export const SiteContentSchema = z.object({
   priceList: PriceListSchema.optional(),
   primaryCta: CtaKindSchema,
   reviews: z.array(ReviewSchema).max(6),
-  gallery: z.array(GalleryImageSchema).max(12),
+  /** The first photo goes in the hero. */
+  gallery: z.array(GalleryImageSchema).max(MAX_PHOTOS),
+  logo: z.object(MediaFile).optional(),
+  /** Clickable example of online booking. Shown in previews only: it books nothing. */
+  bookingDemo: z.boolean().optional(),
   contact: z.object({
     formEnabled: z.boolean(),
     channels: z.array(CtaKindSchema).min(1),

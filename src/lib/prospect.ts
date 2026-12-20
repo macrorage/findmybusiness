@@ -10,6 +10,8 @@ export const ProspectReviewSchema = z.object({
   rating: z.number().int().min(1).max(5),
   text: z.string(),
   date: z.iso.date().optional(),
+  /** Language the review was written in, when known. */
+  lang: z.string().optional(),
 });
 
 export const ProspectSchema = z.object({

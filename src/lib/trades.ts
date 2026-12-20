@@ -24,6 +24,8 @@ export const TradeConfigSchema = z.object({
   defaultServices: z.partialRecord(z.enum(LANGUAGES), z.array(z.string().min(2)).min(2)),
   primaryCta: CtaKindSchema,
   imageQueries: z.array(z.string().min(3)).min(1),
+  /** Clients come by appointment: new sites get the booking mock-up. */
+  booking: z.boolean().default(false),
   valueTier: z.enum(["low", "medium", "high"]),
 });
 export type TradeConfig = z.infer<typeof TradeConfigSchema>;

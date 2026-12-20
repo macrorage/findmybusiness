@@ -78,6 +78,21 @@ export function formatAddress(a: BusinessFacts["address"]): string {
   return [a.street, [a.postalCode, a.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 }
 
+/** Quoted word for word or not at all: long reviews are left out, never shortened. */
+export function toSiteReviews(reviews: Prospect["reviews"], lang: string): SiteContent["reviews"] {
+  return reviews
+    .filter((r) => r.rating >= MIN_SHOWN_RATING && r.text.trim().length > 0 && r.text.length <= 400 && r.author.length <= 60)
+    .slice(0, 6)
+    .map((r) => ({
+      author: r.author,
+      rating: r.rating,
+      text: r.text.trim(),
+      source: "google",
+      date: r.date,
+      lang: r.lang && r.lang !== lang ? r.lang : undefined,
+    }));
+}
+
 export async function generateSite(input: GenerateSiteInput): Promise<GenerateSiteResult> {
   const { prospect } = input;
   const trade = getTrade(input.tradeId);
@@ -149,12 +164,9 @@ export async function generateSite(input: GenerateSiteInput): Promise<GenerateSi
     legal: input.legal ?? { companyName: prospect.name, address: formatAddress(address), phone: phone.e164 },
     copy: { ...ai.data, galleryAlts: [] },
     primaryCta,
-    // Quoted word for word or not at all: long reviews are left out, never shortened.
-    reviews: prospect.reviews
-      .filter((r) => r.rating >= MIN_SHOWN_RATING && r.text.trim().length > 0 && r.text.length <= 400 && r.author.length <= 60)
-      .slice(0, 6)
-      .map((r) => ({ author: r.author, rating: r.rating, text: r.text.trim(), source: "google", date: r.date })),
+    reviews: toSiteReviews(prospect.reviews, lang),
     gallery: [],
+    bookingDemo: trade.booking || undefined,
     contact: { formEnabled: false, channels: contactChannels, showMap: true },
   } satisfies SiteContent);
 
