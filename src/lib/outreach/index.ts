@@ -149,12 +149,16 @@ export function contactOptions(c: SiteContent): ContactOption[] {
 
 // --- Checks ----------------------------------------------------------------
 
-export type OutreachIssueCode = "contact_in_text" | "invented_number" | "pressure" | "placeholder" | "local_link" | "demo_site";
+export type OutreachIssueCode = "contact_in_text" | "invented_number" | "pressure" | "placeholder" | "gendered" | "local_link" | "demo_site";
 export interface OutreachIssue {
   code: OutreachIssueCode;
   severity: "error" | "warning";
   detail: string;
 }
+
+/** "sem videl", "sam vam pripremila", "vidio sam": past forms that give away the sender's gender. */
+const GENDERED =
+  /(?<!\p{L})(?:(?:sem|sam)\s+(?:(?:se|si|vam|vas|ga|jo|ju)\s+)*\p{L}+(?:el|il|al|la|io|ao|eo)|\p{L}+(?:el|il|al|la|io|ao|eo)\s+(?:sem|sam))(?!\p{L})/iu;
 
 const PRESSURE =
   /popust|akcij|samo danes|samo še|zadnja priložnost|garantir|zagotovljen|samo danas|posljednja prilika|jamčim|discount|only today|last chance|guarantee|limited|[€%]/i;
@@ -174,6 +178,8 @@ export function checkOutreach(parts: OutreachParts, facts: OutreachFacts): Outre
       add("invented_number", text);
     }
     if (PRESSURE.test(own)) add("pressure", text);
+    // A wrong form is awkward, not unlawful: point it out and let the human fix it.
+    if (GENDERED.test(own)) issues.push({ code: "gendered", severity: "warning", detail: text.slice(0, 120) });
   }
   return issues;
 }

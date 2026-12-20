@@ -145,6 +145,7 @@ export const en: Dictionary = {
       contact_in_text: "Contact details or a link in the text: {detail}",
       invented_number: "A number that isn't in the data: {detail}",
       pressure: "Pressure, price or promise: {detail}",
+      gendered: "Check the masculine or feminine form: {detail}",
       placeholder: "Placeholder text: {detail}",
       local_link: "The link only works on this computer. Set PREVIEW_BASE_URL.",
       demo_site: "The site was made in demo mode. Make it again.",

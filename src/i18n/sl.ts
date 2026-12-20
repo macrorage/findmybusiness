@@ -144,6 +144,7 @@ export const sl = {
       contact_in_text: "Kontaktni podatek ali povezava v besedilu: {detail}",
       invented_number: "Številka, ki je ni v podatkih: {detail}",
       pressure: "Pritisk, cena ali obljuba: {detail}",
+      gendered: "Preverite moško ali žensko obliko: {detail}",
       placeholder: "Nadomestno besedilo: {detail}",
       local_link: "Povezava deluje samo na tem računalniku. Nastavite PREVIEW_BASE_URL.",
       demo_site: "Stran je bila narejena v demo načinu. Naredite jo znova.",

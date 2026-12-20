@@ -8,7 +8,7 @@
 ---
 
 ## ▶ In progress
-_Nothing in progress. Find → site → edits → messages → pipeline all work in mock mode. Everything next in Phases 0–3 waits on 👤 tasks, above all **H1 (API keys)**: (1) one live search, one live site check, one live site + messages, (2) connect Supabase (DB logger for `ai_calls`, budget check, saved searches, replace `fileSiteStore` and `doNotContactList`), (3) login. Unblocked meanwhile: the "check website" button for `needs_check` leads (#12), Lighthouse check (#17)._
+_**Live test.** Keys are in the local `.env` (mode `live`). Claude works: sites and messages judged on 3 invented businesses, prompts tuned. **Blocked on 👤 H1: DataForSEO answers 40104 until the owner verifies the account** at app.dataforseo.com (login works, $1 credit). Next: one live search (`frizer`, Maribor), check categories/cities/phones/parsing, then one real lead → site → messages, shown to the owner; **nothing is sent**. After that: one live website check (Gemini), Supabase, login._
 
 ---
 
@@ -57,13 +57,13 @@ _Nothing in progress. Find → site → edits → messages → pipeline all work
 ---
 
 ## 👤 Human tasks (only the human can do these; can run in parallel with coding)
-- [ ] **H1 Accounts and API keys.** Put them in a local `.env`, never in git.
+- [ ] **H1 Accounts and API keys.** (2026-12-20: Anthropic, Gemini, DataForSEO and sender details are in `.env`; still open: **verify the DataForSEO account**, Supabase, Cloudflare.) Put them in a local `.env`, never in git.
   - Anthropic API key at console.anthropic.com (pay per use; **separate from the Claude subscription**).
   - Gemini API key at Google AI Studio.
   - Supabase project, DataForSEO account, Cloudflare account.
 - [ ] **H2 Validation sprint** (PRODUCT §10, Phase 0.5): 2 trades × 2 cities, 25 leads by hand, 5 sites with Claude chat, 25 personal messages, follow-up calls. Write the results here.
 - [ ] **H3 Legal and admin:** a lawyer or accountant checks outreach rules (SI/HR), the privacy and company-details texts of generated sites (`src/lib/sitegen/strings.ts`), a client contract + DPA template, invoicing setup (`s.p.` or `d.o.o.`). PRODUCT §8.
-- [ ] **H9 Sender details:** put `SENDER_NAME`, `SENDER_PHONE` (and company, registration number) in `.env`. Live messages need them.
+- [x] **H9 Sender details:** put `SENDER_NAME`, `SENDER_PHONE` (and company, registration number) in `.env`. Live messages need them.
 - [ ] **H4 Domains:** a product domain + a **separate** preview domain.
 - [ ] **H5 Repo visibility:** the GitHub repo is **public**. Decide whether to make it private.
 - [ ] **H6 Native-speaker reviewer** for Slovenian and Croatian sites and messages. Start with the fixed texts in `src/lib/sitegen/strings.ts` and `mock-copy.ts`.
@@ -138,10 +138,17 @@ _Nothing in progress. Find → site → edits → messages → pipeline all work
 | 2026-12-20 | Contacts are recorded by the human; only the message whose turn it is can be opened; any outcome stops further contact | SALES.md §2: one reminder, one call, then stop | claude |
 | 2026-12-20 | Views store time + device type only; link-preview programs, the `?own` link and clicks inside the preview aren't counted | PRODUCT §5.6, GDPR | claude |
 | 2026-12-20 | Local data folder can be moved with `SPLETKO_DATA_DIR` (tests always do) | Tests and trial runs never touch real data | claude |
+| 2026-12-20 | Messages: first person, present tense, no gendered past forms (`gendered` warning in `checkOutreach`); greetings end with "!" | First live output was impersonal, and "sam vidio" guesses the sender's gender | claude |
 
 ---
 
 ## 📓 Session log (newest first, keep the last 10)
+
+### 2026-12-20 · claude · First live AI test
+- Did: live sites and messages for invented businesses (Opus 5.5: site about 13 s, site + messages $0.04–0.06, about $0.40 spent in total); prompts `site_content` v2 and `outreach` v2; DataForSEO errors now show the reason.
+- Verified: all three logins; `pnpm check` passes (169 tests).
+- Not done: live search (account not verified), live website check, live edit.
+- Next tool should: see "In progress".
 
 ### 2026-12-20 · claude · Pipeline and do-not-contact (Next up #20)
 - Did: `src/lib/pipeline/`, `/pipeline` page, recording and opt-out on `/sites`, opt-outs skipped in `/find`, view counter in the preview route, `src/lib/data-dir.ts`.

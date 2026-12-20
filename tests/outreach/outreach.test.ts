@@ -92,6 +92,10 @@ describe("checkOutreach", () => {
     expect(codes({ closing: "Stran prinese 30 novih strank." })).toEqual(["invented_number"]);
     expect(codes({ closing: "Samo danes velja poseben popust." })).toEqual(["pressure"]);
     expect(codes({ opening: "Ocena 4,8 iz 52 mnenj je lepa." })).toEqual([]);
+    for (const opening of ["Javljam Vam se jer sam vidio ocjenu.", "Pripravila sem predlog.", "Včeraj sem vam poslal predlog."]) {
+      expect(codes({ opening })).toEqual(["gendered"]);
+    }
+    expect(codes({ opening: "Pošiljam vam predlog za vaš salon." })).toEqual([]);
   });
 });
 

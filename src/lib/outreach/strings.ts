@@ -28,7 +28,7 @@ export const OUTREACH_STRINGS: Record<SiteLanguage, OutreachStrings> = {
     },
   },
   hr: {
-    greeting: "Poštovani,",
+    greeting: "Poštovani!",
     signature: "Lijep pozdrav, {name}, {phone}",
     optOut: "(Ako ne želite više poruka, odgovorite »STOP«.)",
     replies: {
@@ -41,7 +41,7 @@ export const OUTREACH_STRINGS: Record<SiteLanguage, OutreachStrings> = {
     },
   },
   en: {
-    greeting: "Hello,",
+    greeting: "Hello!",
     signature: "Kind regards, {name}, {phone}",
     optOut: "(If you don't want any more messages, reply “STOP”.)",
     replies: {

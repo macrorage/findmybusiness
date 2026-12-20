@@ -189,7 +189,9 @@ export const dataForSeoSource: MapsSource = {
       ]),
     });
     if (!response.ok) {
-      throw new Error(`DataForSEO HTTP ${response.status}`);
+      // The body says what to do, e.g. "Please verify your account before using the API".
+      const body = Response.safeParse(await response.json().catch(() => undefined));
+      throw new Error(`DataForSEO HTTP ${response.status}${body.success ? `: ${body.data.status_message}` : ""}`);
     }
     const { prospects, costUsd } = parseDataForSeoResponse(await response.json(), query.country);
     return {
